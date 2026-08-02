@@ -1,140 +1,129 @@
-# AutoVOC Event VOC
+# AutoVOC
 
-从 0 重建后的第一阶段项目，只保留「VOC看事件」的数据链路：
+AutoVOC 是面向汽车行业事件运营的 VOC 智能分析平台。系统把事件、内容、作者和评论组织成可追溯的数据资产，提供市场、产品、销售三个事件复盘看板，以及问数、问答、报告、洞察四类 AI 能力。
 
 ```text
-上传模板 -> ODS -> DWD/REL -> ADS -> 后续 API/页面
+文件/竞品/画像输入 → PostgreSQL 数据资产 → FastAPI 服务与 LangGraph Agent → Next.js 看板、资产库和 AI 工作区
 ```
 
-当前仓库只包含数据、模板、ETL 和样例结果，不包含旧前端和旧后端。
+## 主要功能
 
-## 目录
+- 业务首页：近 30 天 VOC 态势、重点事件、竞品动态与 AI 工作区。
+- VOC 看事件：市场、产品、销售三类故事线看板及各自的 AI 摘要/图表模式。
+- AI 能力：精准问数、证据问答、固定事件/竞品报告、基于历史证据的情景洞察。
+- 资产库：事件、内容、评论、作者、KOL、评论用户和报告资产的分页查询与导出。
+- 竞品动态：竞品账号、作品和单作品 Markdown 解读维护，生成固定 HTML 竞品报告。
+- 画像库：KOL 与评论用户画像导入、查询和单用户 AI 打标。
+- 任务中心：文件导入、ETL 执行、产物检查、流程查看和脚本维护。
+- 系统设置：AI 参数、Prompt、Emoji 映射、异常问题和业务输出级数据血缘。
 
-- `schema/`：PostgreSQL 数据表设计。
-- `templates/event-voc/`：事件、内容、评论三张上传模板。
-- `etl/`：本地 ETL 脚本。
-- `app/`：FastAPI 任务管理工作台。
-- `samples/event_voc_etl_sample/`：样例输入与样例输出。
-- `docs/`：当前数据链路设计文档。
+## 技术结构
 
-## 安装依赖
+| 目录 | 说明 |
+|---|---|
+| `frontend/` | Next.js 前端应用。 |
+| `app/` | FastAPI API、业务服务和 LangGraph Agent。 |
+| `etl/` | 事件 VOC 文件清洗与标准化 ETL。 |
+| `schema/` | PostgreSQL `data_asset` schema 定义。 |
+| `templates/` | 事件、内容、评论等上传模板。 |
+| `tests/` | 后端、Agent、数据与前端结构测试。 |
+| `docs/` | 设计、审计与系统说明文档。 |
+
+完整说明见 [系统文档索引](docs/system/README.md)：
+
+- [数据库表字典](docs/system/database-dictionary.md)
+- [系统功能说明](docs/system/functional-overview.md)
+
+## 本地运行
+
+### 1. 安装后端依赖
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## 启动任务管理工作台
+### 2. 配置并初始化 PostgreSQL
+
+通过环境变量提供连接信息，不要把真实密码提交到仓库：
+
+```powershell
+$env:DATABASE_URL=$env:AUTOVOC_DATABASE_URL
+python -m app.services.db_loader init
+```
+
+其中 `AUTOVOC_DATABASE_URL` 由本机或部署平台的秘密变量提供完整 PostgreSQL 连接串。
+
+初始化会创建 `data_asset` schema 及项目所需数据表。
+
+### 3. 启动 FastAPI
 
 ```bash
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-打开：
+API 默认地址为 `http://127.0.0.1:8000`。
 
-```text
-http://127.0.0.1:8000/
-```
-
-当前一级菜单为「任务管理」，支持上传事件、内容、评论三张原始文件，运行 ETL，并查看 ODS、DWD、REL、ADS、rejected 输出表。
-
-工作台还支持 ETL 过程透明化：
-
-- 查看从上传文件到 PostgreSQL 落库的清理流程。
-- 查看每个节点的输入表、输出表、核心规则和脚本函数。
-- 查看并编辑 `etl/event_voc_ods_etl.py`。
-- 保存脚本前自动备份到 `runtime/script_backups/`。
-- 用当前选中的批次试跑脚本。
-
-## 资产库
-
-一级菜单「资产库」面向业务使用者，只展示业务字段，不展示底层技术字段。
-
-当前包含：
-
-- 事件资产
-- 内容资产
-- 评论资产
-- 作者资产：非 KOL 主贴作者，展示作者主页、主贴数、收到评论数、总互动量
-- KOL资产：KOL 主贴作者，后续单独维护投放画像字段
-- 评论用户资产：从评论表聚合评论用户昵称、位置、评论数、参与主贴数、参与事件数
-
-数据来自 PostgreSQL 的 `data_asset` schema，主要使用 DWD/ADS 层结果。
-
-## 竞品动态
-
-一级菜单「竞品动态」用于承接抖音竞品账号采集形成的账号表和历史作品底表。
-
-当前包含：
-
-- 竞品账号库：展示账号名称、品牌、账号类型、是否官方号、是否启用、账号主页和备注。
-- 竞品作品库：展示历史作品，并支持按发布时间选择一周、一个月、几天或自定义日期范围。
-
-竞品 Excel 入库：
+### 4. 安装并启动 Next.js
 
 ```bash
-python -m app.services.competitor_library load --accounts "accounts (2).xlsx" --works "works_base (7).xlsx"
+cd frontend
+npm install
+npm run dev
 ```
 
-数据会写入 PostgreSQL 的：
+前端默认通过 `AUTOVOC_API_BASE_URL` 访问 `http://127.0.0.1:8000/api`。如后端地址不同，在启动前设置该环境变量。浏览器访问终端显示的 Next.js 地址，通常为 `http://127.0.0.1:3000/auto-voc`。
 
-- `data_asset.competitor_account`
-- `data_asset.competitor_work`
+## 数据导入与 ETL
 
-## PostgreSQL 落库
-
-默认连接本地 PostgreSQL：
-
-```text
-postgresql://postgres:123456@127.0.0.1:5432/postgres
-```
-
-可用 `DATABASE_URL` 环境变量覆盖。
-
-初始化建表：
-
-```bash
-python -m app.services.db_loader init
-```
-
-工作台执行 ETL 成功后会自动把本批次结果写入 `data_asset` schema。也可以手动加载某个 ETL 输出目录：
-
-```bash
-python -m app.services.db_loader load --output-dir <ETL输出目录> --batch-id <批次ID>
-```
-
-## 生成模板
+### 生成上传模板
 
 ```bash
 python etl/event_voc_ods_etl.py generate-templates
 ```
 
-## 跑通样例
+### 运行仓库样例
 
 ```bash
 python etl/event_voc_ods_etl.py run-sample
 ```
 
-## 跑真实数据
+### 运行真实数据
 
-把三张上传文件放到同一个目录：
+输入目录包含：
 
-- `event_upload.xlsx` 或 `event_upload.csv`
-- `content_upload.xlsx` 或 `content_upload.csv`
-- `comment_upload.xlsx` 或 `comment_upload.csv`
-
-评论上传文件可选填 `comment_label_json`。这是线下打标结果 JSON，建议包含：
-`is_vehicle_related`、`comment_sentiment`、`comment_intent`、`mentioned_aspect`、`purchase_signal`、`comment_label_reason`。
-ETL 会把它原样保留到 `ods_comment_upload` 和 `dwd_comment`，后续用于市场看板计算有效互动率、情感分布、关注点和购买信号。
-
-然后执行：
+- `event_upload.xlsx` 或 `.csv`
+- `content_upload.xlsx` 或 `.csv`
+- `comment_upload.xlsx` 或 `.csv`
 
 ```bash
-python etl/event_voc_ods_etl.py run --input-dir <你的输入目录> --output-dir <你的输出目录>
+python etl/event_voc_ods_etl.py run --input-dir <input-directory> --output-dir <output-directory>
 ```
 
-输出结果包括：
+评论文件可选填 `comment_label_json`，常用字段包括 `is_vehicle_related`、`comment_sentiment`、`comment_intent`、`mentioned_aspect`、`purchase_signal` 和 `comment_label_reason`。这些标签会进入评论明细，并作为三个看板与 Agent 的数据依据。
 
-- ODS：原始上传表。
-- DWD：事件、内容、作者、评论标准明细。
-- REL：事件-内容、作者-内容关系。
-- ADS：事件总览、日趋势、内容排行、评论位置分布。
+将 ETL 输出手动写入数据库：
+
+```bash
+python -m app.services.db_loader load --output-dir <output-directory> --batch-id <batch-id>
+```
+
+也可以在前端“任务中心 → 导入任务”上传并执行，查看 ODS、DWD、REL、ADS 和拒绝记录。
+
+## 竞品数据导入
+
+```bash
+python -m app.services.competitor_library load --accounts <accounts.xlsx> --works <works.xlsx>
+```
+
+竞品账号和作品分别写入 `data_asset.competitor_account`、`data_asset.competitor_work`；重点作品的 Markdown 解读在竞品作品库中按作品维护。
+
+## 常用验证
+
+```bash
+pytest -q
+cd frontend
+npm run typecheck
+npm run build
+```
+
+数据库连接、模型地址与 API Key 均通过运行环境或系统设置提供，不应写入文档、日志或提交记录。

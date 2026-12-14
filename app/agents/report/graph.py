@@ -5,6 +5,8 @@ from typing import Any
 
 from langgraph.graph import END, StateGraph
 
+from app.agents.progress import add_step
+
 from app.agents.report import builder
 from app.agents.report.state import EventReportState
 from app.services.event_voc_insights import get_voc_event_market_dashboard, get_voc_event_product_dashboard, get_voc_event_sales_dashboard
@@ -98,9 +100,9 @@ def build_report_node(state: EventReportState) -> EventReportState:
 
 def build_event_report_graph():
     graph = StateGraph(EventReportState)
-    graph.add_node("collect_data", collect_data_node)
-    graph.add_node("summarize", summarize_node)
-    graph.add_node("build_report", build_report_node)
+    add_step(graph, "collect_data", collect_data_node, "汇总报告数据")
+    add_step(graph, "summarize", summarize_node, "提炼关键发现")
+    add_step(graph, "build_report", build_report_node, "生成并保存事件报告")
     graph.set_entry_point("collect_data")
     graph.add_edge("collect_data", "summarize")
     graph.add_edge("summarize", "build_report")

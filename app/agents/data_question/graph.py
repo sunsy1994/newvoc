@@ -4,6 +4,8 @@ from typing import Any
 
 from langgraph.graph import END, StateGraph
 
+from app.agents.progress import add_step
+
 from app.agents.data_question import parser, tools
 from app.agents.data_question.prompts import build_answer_prompt
 from app.agents.data_question.state import DataQuestionState, SUGGESTIONS_BY_ACTION
@@ -34,11 +36,11 @@ def compose_node(state: DataQuestionState) -> DataQuestionState:
 
 def build_data_question_graph():
     graph = StateGraph(DataQuestionState)
-    graph.add_node("understand", parser.understand)
-    graph.add_node("validate", parser.validate)
-    graph.add_node("clarify", clarify_node)
-    graph.add_node("execute_tool", execute_tool_node)
-    graph.add_node("compose", compose_node)
+    add_step(graph, "understand", parser.understand, "解析问题与查询意图")
+    add_step(graph, "validate", parser.validate, "核对查询条件")
+    add_step(graph, "clarify", clarify_node, "确认需要补充的信息")
+    add_step(graph, "execute_tool", execute_tool_node, "查询数据")
+    add_step(graph, "compose", compose_node, "整理查询结果")
     graph.set_entry_point("understand")
     graph.add_edge("understand", "validate")
     graph.add_conditional_edges("validate", parser.route_after_validate, {"clarify": "clarify", "execute_tool": "execute_tool"})

@@ -8,6 +8,7 @@ function proxyResponse(response: Response): Response {
   return new Response(response.body, {
     status: response.status,
     headers: {
+      "cache-control": "no-store, no-transform",
       "content-type": response.headers.get("content-type") ?? "application/json; charset=utf-8",
     },
   });
@@ -17,7 +18,10 @@ export async function proxyAutovocPost(path: string, request: Request): Promise<
   try {
     const response = await fetch(backendUrl(path), {
       method: "POST",
-      headers: { "content-type": request.headers.get("content-type") ?? "application/json" },
+      headers: {
+        "content-type": request.headers.get("content-type") ?? "application/json",
+        accept: request.headers.get("accept") ?? "application/json",
+      },
       body: await request.text(),
       cache: "no-store",
     });

@@ -3,6 +3,8 @@
 import { Bot, FileSearch, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { AgentTimeline } from "@/components/home/AgentTimeline";
+import type { AgentProgress } from "@/lib/agentProgress";
 import { StructuredReportView } from "@/components/voc/ReportAiSummaryCard";
 import { InsightResultCard } from "@/components/home/InsightResultCard";
 import type { CompetitorReportAsset, InsightResult, ReportAgentPayload } from "@/types/vocMarket";
@@ -11,6 +13,7 @@ export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  progress?: AgentProgress;
   suggestions?: string[];
   isError?: boolean;
   reportPayload?: ReportAgentPayload;
@@ -23,12 +26,13 @@ export type ChatMessage = {
 type ChatMessageListProps = {
   messages: ChatMessage[];
   isLoading: boolean;
+  progress?: AgentProgress;
   onSuggestionClick: (question: string) => void;
   onRetry: (question: string, capability: string) => void;
   className?: string;
 };
 
-export function ChatMessageList({ messages, isLoading, onSuggestionClick, onRetry, className = "" }: ChatMessageListProps) {
+export function ChatMessageList({ messages, isLoading, progress, onSuggestionClick, onRetry, className = "" }: ChatMessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const shouldFollowRef = useRef(true);
   const [openReport, setOpenReport] = useState<ReportAgentPayload | null>(null);
@@ -41,7 +45,7 @@ export function ChatMessageList({ messages, isLoading, onSuggestionClick, onRetr
       container.scrollTo({ top: container.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [messages, isLoading]);
+  }, [messages, isLoading, progress]);
 
   return (
     <div
@@ -63,6 +67,7 @@ export function ChatMessageList({ messages, isLoading, onSuggestionClick, onRetr
                 AUTO VOC
               </div>
             ) : null}
+            {message.progress && <AgentTimeline progress={message.progress} failed={message.isError} />}
             <div
               className={`whitespace-pre-wrap break-words text-sm ${
                 message.role === "user"
@@ -121,11 +126,13 @@ export function ChatMessageList({ messages, isLoading, onSuggestionClick, onRetr
           </div>
         </div>
       ))}
-      {isLoading ? (
+      {isLoading && progress?.steps.length ? (
+        <AgentTimeline progress={progress} active />
+      ) : isLoading ? (
         <div className="flex justify-start">
           <div className="flex items-center gap-2 rounded-[18px] border border-[var(--sys-border)] bg-white px-4 py-3 text-xs text-[var(--sys-muted)] shadow-[0_10px_28px_rgba(31,43,39,0.04)]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            正在查询并整理答案…
+            正在连接分析服务…
           </div>
         </div>
       ) : null}

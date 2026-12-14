@@ -6,6 +6,8 @@ from typing import Any
 
 from langgraph.graph import END, StateGraph
 
+from app.agents.progress import add_step
+
 from app.agents.competitor_report.prompts import PROMPT_VERSION, render_competitor_summary_prompt
 from app.agents.competitor_report.renderer import render_competitor_report_html
 from app.agents.competitor_report.scope import DEFAULT_BRAND, extract_competitor_report_scope, resolve_competitor_report_scope
@@ -381,11 +383,11 @@ def save_report_node(state: CompetitorReportState) -> CompetitorReportState:
 
 def build_competitor_report_graph():
     graph = StateGraph(CompetitorReportState)
-    graph.add_node("resolve_scope", resolve_scope_node)
-    graph.add_node("collect_data", collect_data_node)
-    graph.add_node("summarize", summarize_node)
-    graph.add_node("render_report", render_report_node)
-    graph.add_node("save_report", save_report_node)
+    add_step(graph, "resolve_scope", resolve_scope_node, "确定竞品与时间范围")
+    add_step(graph, "collect_data", collect_data_node, "汇总报告数据")
+    add_step(graph, "summarize", summarize_node, "提炼关键发现")
+    add_step(graph, "render_report", render_report_node, "生成报告页面")
+    add_step(graph, "save_report", save_report_node, "保存竞品报告")
     graph.set_entry_point("resolve_scope")
     graph.add_edge("resolve_scope", "collect_data")
     graph.add_edge("collect_data", "summarize")

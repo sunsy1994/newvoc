@@ -5,6 +5,8 @@ from typing import Any
 
 from langgraph.graph import END, StateGraph
 
+from app.agents.progress import add_step
+
 from app.agents.qa import parser, tools
 from app.agents.qa.state import MAX_REACT_ROUNDS, QaAgentState
 
@@ -125,12 +127,12 @@ def finalize_node(state: QaAgentState) -> QaAgentState:
 
 def build_qa_graph():
     graph = StateGraph(QaAgentState)
-    graph.add_node("initialize", initialize_node)
-    graph.add_node("decide", decide_node)
-    graph.add_node("execute_tool", execute_tool_node)
-    graph.add_node("revise", revise_node)
-    graph.add_node("clarify", clarify_node)
-    graph.add_node("finalize", finalize_node)
+    add_step(graph, "initialize", initialize_node, "识别事件与时间范围")
+    add_step(graph, "decide", decide_node, "选择查询工具")
+    add_step(graph, "execute_tool", execute_tool_node, "查询数据")
+    add_step(graph, "revise", revise_node, "核对证据是否充分")
+    add_step(graph, "clarify", clarify_node, "确认需要补充的信息")
+    add_step(graph, "finalize", finalize_node, "生成结论")
     graph.set_entry_point("initialize")
     graph.add_edge("initialize", "decide")
     graph.add_conditional_edges("decide", route_after_decide, {"clarify": "clarify", "finalize": "finalize", "execute_tool": "execute_tool"})

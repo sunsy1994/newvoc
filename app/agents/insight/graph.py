@@ -6,6 +6,8 @@ from typing import Any
 
 from langgraph.graph import END, StateGraph
 
+from app.agents.progress import add_step
+
 from app.agents.insight import parser, tools
 from app.agents.insight.state import MAX_MODEL_ROUNDS, InsightAgentState
 
@@ -232,13 +234,13 @@ def finalize_node(state: InsightAgentState) -> InsightAgentState:
 
 def build_insight_graph():
     graph = StateGraph(InsightAgentState)
-    graph.add_node("collect_candidates", collect_candidates_node)
-    graph.add_node("parse_and_rank", parse_and_rank_node)
-    graph.add_node("collect_evidence", collect_evidence_node)
-    graph.add_node("evidence_gate", evidence_gate_node)
-    graph.add_node("simulate", simulate_node)
-    graph.add_node("review", review_node)
-    graph.add_node("finalize", finalize_node)
+    add_step(graph, "collect_candidates", collect_candidates_node, "筛选历史事件")
+    add_step(graph, "parse_and_rank", parse_and_rank_node, "分析问题并排序")
+    add_step(graph, "collect_evidence", collect_evidence_node, "收集相关证据")
+    add_step(graph, "evidence_gate", evidence_gate_node, "检查证据是否充分")
+    add_step(graph, "simulate", simulate_node, "推演可能情景")
+    add_step(graph, "review", review_node, "复核推演结果")
+    add_step(graph, "finalize", finalize_node, "生成结论")
     graph.set_entry_point("collect_candidates")
     graph.add_edge("collect_candidates", "parse_and_rank")
     graph.add_conditional_edges("parse_and_rank", route_after_parse, {"collect_evidence": "collect_evidence", "finalize": "finalize"})

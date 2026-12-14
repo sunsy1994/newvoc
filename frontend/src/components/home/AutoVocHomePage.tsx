@@ -32,6 +32,7 @@ import type {
   AutoVocKeyEvent,
 } from "@/types/autoVocHome";
 import { apiBaseUrl } from "@/config/navigation";
+import { readAgentResponse, type AgentProgress } from "@/lib/agentProgress";
 import { ChatMessageList, type ChatMessage } from "@/components/home/ChatMessageList";
 import type { CompetitorReportAsset, InsightResult, ReportAgentPayload } from "@/types/vocMarket";
 
@@ -64,7 +65,7 @@ const formatDate = (value?: string | null) => (value ? value.slice(0, 10) : "未
 const ALL_BRANDS = "全部品牌";
 const CHAT_STORAGE_KEY = "auto-voc-chat-history-v1";
 
-function createChatMessage(role: ChatMessage["role"], content: string, options?: Pick<ChatMessage, "suggestions" | "isError" | "reportPayload" | "reportAsset" | "insightPayload" | "retryQuestion" | "retryCapability">): ChatMessage {
+function createChatMessage(role: ChatMessage["role"], content: string, options?: Pick<ChatMessage, "progress" | "suggestions" | "isError" | "reportPayload" | "reportAsset" | "insightPayload" | "retryQuestion" | "retryCapability">): ChatMessage {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
     role,
@@ -713,6 +714,7 @@ function ExpandedAiWorkspace({
   onSubmit,
   messages,
   isAskingDataQuestion,
+  progress,
   onClearHistory,
   onRetry,
 }: {
@@ -726,6 +728,7 @@ function ExpandedAiWorkspace({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   messages: ChatMessage[];
   isAskingDataQuestion: boolean;
+  progress?: AgentProgress;
   onClearHistory: () => void;
   onRetry: (question: string, capability: string) => void;
 }) {
@@ -804,7 +807,7 @@ function ExpandedAiWorkspace({
                   <ReportTypeSelector value={reportCapability} onChange={onReportCapabilityChange} />
                 </div>
               ) : null}
-              <ChatMessageList messages={messages} isLoading={isAskingDataQuestion} onSuggestionClick={onQuestionChange} onRetry={onRetry} className="mt-4 min-h-0 flex-1 pb-5" />
+              <ChatMessageList messages={messages} isLoading={isAskingDataQuestion} progress={progress} onSuggestionClick={onQuestionChange} onRetry={onRetry} className="mt-4 min-h-0 flex-1 pb-5" />
             </div>
           ) : (
             <div className="h-full overflow-y-auto px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
@@ -950,6 +953,7 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [historyReady, setHistoryReady] = useState(false);
+  const [progress, setProgress] = useState<AgentProgress>();
   const [isAskingDataQuestion, setIsAskingDataQuestion] = useState(false);
   const selectedSkill = aiCapabilities.find((item) => item.id === activeSkillId) ?? aiCapabilities[0];
   const selectedPrompts = activeSkillId === "report" ? [] : selectedSkill.prompts.length ? selectedSkill.prompts : prompts;
@@ -1017,12 +1021,14 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
       ]);
       return;
     }
+    let execution: AgentProgress | undefined;
+    setProgress(undefined);
     setIsAskingDataQuestion(true);
     try {
       const isUnifiedAgentRequest = capability !== "data";
       const response = await fetch(`${apiBaseUrl}${isUnifiedAgentRequest ? "/agents/run" : "/agents/data-question/run"}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
         body: JSON.stringify(
           isUnifiedAgentRequest
             ? {
@@ -1044,7 +1050,10 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
         const detail = (await response.json().catch(() => null)) as { detail?: string } | null;
         throw new Error(detail?.detail ?? `AI ${selectedSkill.title}失败：${response.status}`);
       }
-      const result = (await response.json()) as DataQuestionResult;
+      const result = await readAgentResponse<DataQuestionResult>(response, (update) => {
+        execution = update;
+        setProgress(update);
+      });
       const reportAsset: CompetitorReportAsset | undefined =
         capability === "competitor_report" && result.report_asset?.report_run_id != null
           ? toCompetitorReportAsset(result.report_asset)
@@ -1063,6 +1072,7 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
       setMessages((current) => [
         ...current,
         createChatMessage("assistant", result.answer, {
+          progress: execution,
           suggestions: capability === "report" || capability === "competitor_report" ? undefined : result.suggested_questions,
           isError: result.status === "failed",
           reportPayload,
@@ -1075,7 +1085,12 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
     } catch (error) {
       setMessages((current) => [
         ...current,
-        createChatMessage("assistant", error instanceof Error ? error.message : `AI ${selectedSkill.title}失败，请稍后重试。`, { isError: true }),
+        createChatMessage("assistant", error instanceof Error ? error.message : `AI ${selectedSkill.title}失败，请稍后重试。`, {
+          isError: true,
+          progress: execution,
+          retryQuestion: trimmedQuestion,
+          retryCapability: capability,
+        }),
       ]);
     } finally {
       setIsAskingDataQuestion(false);
@@ -1096,6 +1111,7 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
           onSubmit={submitDataQuestion}
           messages={messages}
           isAskingDataQuestion={isAskingDataQuestion}
+          progress={progress}
           onClearHistory={() => setMessages([])}
           onRetry={(retryQuestion, retryCapability) =>
             runAgentQuestion(retryQuestion, retryCapability as RetryCapability, { appendUserMessage: false })
@@ -1130,7 +1146,7 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
           ) : null}
           <ChatMessageList
             messages={messages}
-            isLoading={isAskingDataQuestion}
+            isLoading={isAskingDataQuestion} progress={progress}
             onSuggestionClick={setQuestion}
             onRetry={(retryQuestion, retryCapability) =>
               runAgentQuestion(retryQuestion, retryCapability as RetryCapability, { appendUserMessage: false })

@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+import asyncio
+from time import monotonic
 from typing import Literal
 
 import httpx
 import psycopg
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse, StreamingResponse
 
+from app.agents.progress import progress_sink
 from app.agents.core import AgentCapability, AgentCapabilityUnavailableError, dispatch_agent
 from app.services.agent_error_log import AgentErrorLog
 
@@ -73,6 +78,8 @@ def execute_agent_request(
                 error_reason=error_reason,
                 history=history,
             )
+        if progress_sink.get() and capability != "competitor_report":
+            return {"status": "failed", "retryable": True, "answer": "本次执行未完成，请重试。"}
         if capability == "competitor_report":
             return {
                 "status": "failed",
@@ -117,26 +124,65 @@ def execute_agent_request(
         return fallback_response(str(exc))
 
 
-@router.post("/api/agents/run")
-def run_agent_api(payload: AgentRunRequest, request: Request) -> dict:
-    return execute_agent_request(
-        payload.capability,
-        payload.message,
-        None if payload.capability == "competitor_report" else payload.event_id,
-        payload.history,
-        get_agent_error_log(request),
+def agent_response(
+    request: Request,
+    capability: AgentCapability,
+    message: str,
+    event_id: str | None,
+    history: list[DataQuestionHistoryItem],
+) -> dict | StreamingResponse:
+    args = (capability, message, event_id, history, get_agent_error_log(request))
+    if "application/x-ndjson" not in request.headers.get("accept", ""):
+        return execute_agent_request(*args)
+
+    async def stream():
+        loop = asyncio.get_running_loop()
+        queue = asyncio.Queue()
+        start = monotonic()
+
+        def run():
+            def send(event):
+                loop.call_soon_threadsafe(queue.put_nowait, event)
+
+            token = progress_sink.set(send)
+            try:
+                result = execute_agent_request(*args)
+                send({
+                    "type": "result",
+                    "result": jsonable_encoder(result),
+                    "elapsed_ms": round((monotonic() - start) * 1000),
+                })
+            except Exception:
+                send({"type": "error"})
+            finally:
+                progress_sink.reset(token)
+
+        worker = asyncio.create_task(asyncio.to_thread(run))
+        try:
+            while True:
+                event = await queue.get()
+                yield JSONResponse(event).body + b"\n"
+                if event["type"] != "step":
+                    break
+        finally:
+            worker.cancel()
+
+    return StreamingResponse(
+        stream(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
     )
 
 
-@router.post("/api/agents/data-question/run")
-def run_data_question_agent_api(payload: DataQuestionAgentRunRequest, request: Request) -> dict:
-    return execute_agent_request(
-        "data_question",
-        payload.question,
-        payload.event_id,
-        payload.history,
-        get_agent_error_log(request),
-    )
+@router.post("/api/agents/run", response_model=dict)
+def run_agent_api(payload: AgentRunRequest, request: Request) -> dict | StreamingResponse:
+    event_id = None if payload.capability == "competitor_report" else payload.event_id
+    return agent_response(request, payload.capability, payload.message, event_id, payload.history)
+
+
+@router.post("/api/agents/data-question/run", response_model=dict)
+def run_data_question_agent_api(payload: DataQuestionAgentRunRequest, request: Request) -> dict | StreamingResponse:
+    return agent_response(request, "data_question", payload.question, payload.event_id, payload.history)
 
 
 @router.get("/api/system/agent-error-questions")

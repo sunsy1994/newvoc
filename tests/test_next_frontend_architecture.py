@@ -829,7 +829,7 @@ def test_product_pko_card_groups_target_selection_with_evidence_comments() -> No
 
 
 def test_product_dashboard_backend_keeps_chinese_label_sql_literals() -> None:
-    source = Path("app/services/event_voc_insights.py").read_text(encoding="utf-8")
+    source = Path("app/services/product_insights.py").read_text(encoding="utf-8")
     card = Path("frontend/src/components/voc/ProductPkoStoryCard.tsx").read_text(encoding="utf-8")
 
     assert "coalesce(has_pko, '') IN ('是', '有'" in source
@@ -853,7 +853,7 @@ def test_market_dashboard_backend_keeps_chinese_label_sql_literals() -> None:
 
 
 def test_sales_dashboard_backend_keeps_chinese_label_sql_literals() -> None:
-    source = Path("app/services/event_voc_insights.py").read_text(encoding="utf-8")
+    source = Path("app/services/sales_insights.py").read_text(encoding="utf-8")
 
     assert "AS is_vehicle_related" in source
     assert "AS comment_intent" in source

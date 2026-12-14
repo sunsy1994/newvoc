@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bot, CheckCircle2, Code2, Database, FileJson, KeyRound, RefreshCw, Search, UserRound } from "lucide-react";
 
-import { apiBaseUrl } from "@/config/navigation";
+import { buildApiUrl } from "@/lib/api";
 import type { AiProfileFlowNode, AiProfileFlowPayload } from "@/types/aiProfileFlow";
 
 type NodeLayout = {
@@ -59,10 +59,6 @@ const statusClass = {
   waiting: "bg-[#fff8e5] text-[#c89516]",
   blocked: "bg-[#fff0f0] text-[#d15b5b]",
 };
-
-function buildApiUrl(endpoint: string) {
-  return `${apiBaseUrl}${endpoint}`;
-}
 
 function metricLabel(key: string) {
   const labels: Record<string, string> = {

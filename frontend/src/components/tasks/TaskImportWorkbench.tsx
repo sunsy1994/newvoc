@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 
 import { DataPagination } from "@/components/shared/DataPagination";
-import { apiBaseUrl } from "@/config/navigation";
+import { buildApiUrl } from "@/lib/api";
+import { statusLabel, statusClass } from "@/components/tasks/taskStatus";
+import { formatCellValue } from "@/lib/formatCellValue";
 import type { ImportTask, TaskTablePayload, TaskTablesPayload } from "@/types/tasks";
 
 const defaultPageSize = 10;
@@ -29,33 +31,6 @@ const summaryLabels: Array<[string, string]> = [
   ["dwd_comment", "标准评论"],
   ["rejected_comment", "拒绝评论"],
 ];
-
-function buildApiUrl(endpoint: string, params?: URLSearchParams) {
-  const query = params?.toString();
-  return `${apiBaseUrl}${endpoint}${query ? `?${query}` : ""}`;
-}
-
-function statusLabel(status: string) {
-  return { uploaded: "待执行", running: "运行中", success: "成功", failed: "失败" }[status] ?? status;
-}
-
-function statusClass(status: string) {
-  if (status === "success") return "bg-[var(--theme-status-bg)] text-[#0f9695]";
-  if (status === "failed") return "bg-[#fff0f0] text-[#d94a4a]";
-  if (status === "running") return "bg-[var(--theme-soft-panel)] text-[var(--voc-chart-5)]";
-  return "bg-[var(--sys-icon-bg)] text-[var(--sys-icon-fill)]";
-}
-
-function formatCellValue(value: unknown) {
-  if (value === null || value === undefined || value === "") return "-";
-  if (typeof value === "boolean") return value ? "是" : "否";
-  if (typeof value === "number") return value.toLocaleString("zh-CN");
-  if (typeof value === "string") {
-    if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return value.replace("T", " ").slice(0, 19);
-    return value;
-  }
-  return JSON.stringify(value);
-}
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (

@@ -3,15 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileCode2, Loader2, Play, RefreshCw, Save, ServerCog } from "lucide-react";
 
-import { apiBaseUrl } from "@/config/navigation";
+import { buildApiUrl } from "@/lib/api";
+import { statusLabel, statusClass } from "@/components/tasks/taskStatus";
 import type { EtlScriptPayload } from "@/types/etlScript";
 import type { ImportTask } from "@/types/tasks";
 
 type LoadState = "idle" | "loading" | "error";
-
-function buildApiUrl(endpoint: string) {
-  return `${apiBaseUrl}${endpoint}`;
-}
 
 function formatDate(value?: string | null) {
   if (!value) return "-";
@@ -21,17 +18,6 @@ function formatDate(value?: string | null) {
 function formatSize(size: number) {
   if (size < 1024) return `${size} B`;
   return `${(size / 1024).toFixed(1)} KB`;
-}
-
-function statusLabel(status: string) {
-  return { uploaded: "待执行", running: "运行中", success: "成功", failed: "失败" }[status] ?? status;
-}
-
-function statusClass(status: string) {
-  if (status === "success") return "bg-[var(--theme-status-bg)] text-[#0f9695]";
-  if (status === "failed") return "bg-[#fff0f0] text-[#d94a4a]";
-  if (status === "running") return "bg-[var(--theme-soft-panel)] text-[var(--voc-chart-5)]";
-  return "bg-[var(--sys-icon-bg)] text-[var(--sys-icon-fill)]";
 }
 
 function StatCard({ label, value }: { label: string; value: string }) {

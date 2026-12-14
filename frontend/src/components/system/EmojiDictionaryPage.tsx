@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, Save, SmilePlus } from "lucide-react";
 
-import { apiBaseUrl } from "@/config/navigation";
+import { buildApiUrl } from "@/lib/api";
 import { DataPagination } from "@/components/shared/DataPagination";
 import type { EmojiListPayload, EmojiMapping } from "@/types/system";
 
@@ -16,11 +16,6 @@ const defaultDraft: EmojiMapping = {
   display_name: "666",
   is_enabled: true,
 };
-
-function buildApiUrl(endpoint: string, params?: URLSearchParams) {
-  const query = params?.toString();
-  return `${apiBaseUrl}${endpoint}${query ? `?${query}` : ""}`;
-}
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return <label className="text-xs font-medium tracking-wide text-[var(--sys-body)]">{children}</label>;

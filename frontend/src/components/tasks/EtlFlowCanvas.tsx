@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Boxes, CheckCircle2, Database, FileInput, GitBranch, Info, Layers3, RefreshCw, Route, SearchCheck } from "lucide-react";
 
-import { apiBaseUrl } from "@/config/navigation";
+import { buildApiUrl } from "@/lib/api";
 import type { EtlFlowNode, EtlFlowPayload } from "@/types/etlFlow";
 import type { ImportTask } from "@/types/tasks";
 
@@ -53,11 +53,6 @@ const toneClass = {
   yellow: "bg-[#fff8e5] text-[#c89516]",
   green: "bg-[#ecfbf1] text-[#2aa365]",
 };
-
-function buildApiUrl(endpoint: string, params?: URLSearchParams) {
-  const query = params?.toString();
-  return `${apiBaseUrl}${endpoint}${query ? `?${query}` : ""}`;
-}
 
 function tableShortName(table: string) {
   return table

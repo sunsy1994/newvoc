@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { Bot, CheckCircle2, FileText, KeyRound, RefreshCw, Save, Settings2 } from "lucide-react";
 
-import { apiBaseUrl } from "@/config/navigation";
+import { buildApiUrl } from "@/lib/api";
 import type { AiConfigPayload, PromptListPayload, PromptTemplate } from "@/types/system";
 
 type SystemSettingsMode = "parameters" | "prompts";
@@ -42,11 +42,6 @@ function emptyPromptForScene(scene: string): PromptTemplate {
     prompt_scene: option.value,
     prompt_version: option.defaultVersion,
   };
-}
-
-function buildApiUrl(endpoint: string, params?: URLSearchParams) {
-  const query = params?.toString();
-  return `${apiBaseUrl}${endpoint}${query ? `?${query}` : ""}`;
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {

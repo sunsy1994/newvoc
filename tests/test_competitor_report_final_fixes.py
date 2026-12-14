@@ -11,7 +11,7 @@ import app.agents.competitor_report.graph as graph
 import app.agents.competitor_report.scope as scope
 import app.agents.competitor_report.storage as storage
 import app.agents.report.storage as event_storage
-import app.routers.tasks as task_routes
+import app.routers.agents as agent_routes
 import app.services.asset_library as asset_library
 
 
@@ -472,12 +472,12 @@ def test_success_returns_consistent_type_and_minimal_report_asset(monkeypatch: p
 
 def test_competitor_router_failure_is_not_disguised_as_answered(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        task_routes,
+        agent_routes,
         "dispatch_agent",
         lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("database unavailable")),
     )
 
-    result = task_routes.execute_agent_request("competitor_report", "生成报告", None, [])
+    result = agent_routes.execute_agent_request("competitor_report", "生成报告", None, [])
 
     assert result["status"] == "failed"
     assert result["retryable"] is True

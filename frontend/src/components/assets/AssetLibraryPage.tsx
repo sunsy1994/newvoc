@@ -5,28 +5,13 @@ import { Database, Download, RefreshCw, Search, TableProperties, X } from "lucid
 
 import { DataPagination } from "@/components/shared/DataPagination";
 import { StructuredReportView } from "@/components/voc/ReportAiSummaryCard";
-import { apiBaseUrl } from "@/config/navigation";
+import { buildApiUrl } from "@/lib/api";
+import { formatCellValue } from "@/lib/formatCellValue";
 import type { AssetListPayload, AssetPageConfig, ReportAssetDetail } from "@/types/assets";
 
 const defaultPageSize = 10;
 
 type LoadState = "idle" | "loading" | "error";
-
-function buildApiUrl(endpoint: string, params?: URLSearchParams) {
-  const query = params?.toString();
-  return `${apiBaseUrl}${endpoint}${query ? `?${query}` : ""}`;
-}
-
-function formatCellValue(value: unknown) {
-  if (value === null || value === undefined || value === "") return "-";
-  if (typeof value === "boolean") return value ? "是" : "否";
-  if (typeof value === "number") return value.toLocaleString("zh-CN");
-  if (typeof value === "string") {
-    if (/^\d{4}-\d{2}-\d{2}T/.test(value)) return value.replace("T", " ").slice(0, 19);
-    return value;
-  }
-  return JSON.stringify(value);
-}
 
 function AssetMetric({ label, value, tone }: { label: string; value: string; tone: "purple" | "blue" | "teal" }) {
   const toneClass = {

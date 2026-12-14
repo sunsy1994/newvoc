@@ -234,7 +234,7 @@ def test_data_question_agent_api_forwards_chat_history(tmp_path, monkeypatch) ->
             "requires_clarification": False,
         }
 
-    monkeypatch.setattr("app.routers.tasks.dispatch_agent", fake_dispatch)
+    monkeypatch.setattr("app.routers.agents.dispatch_agent", fake_dispatch)
     client = TestClient(create_app(tasks_dir=tmp_path / "tasks"))
     history = [
         {"role": "user", "content": "近期情况怎么样？"},

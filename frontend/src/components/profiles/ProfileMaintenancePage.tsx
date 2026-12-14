@@ -4,7 +4,7 @@ import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useSta
 import { Database, Download, FileSpreadsheet, RefreshCw, Search, UploadCloud } from "lucide-react";
 
 import { DataPagination } from "@/components/shared/DataPagination";
-import { apiBaseUrl } from "@/config/navigation";
+import { buildApiUrl } from "@/lib/api";
 import type { ProfileBatchesPayload, ProfileListPayload, ProfilePageConfig } from "@/types/profiles";
 
 const defaultPageSize = 10;
@@ -20,11 +20,6 @@ function formatCellValue(value: unknown) {
     return value;
   }
   return JSON.stringify(value);
-}
-
-function buildApiUrl(endpoint: string, params?: URLSearchParams) {
-  const query = params?.toString();
-  return `${apiBaseUrl}${endpoint}${query ? `?${query}` : ""}`;
 }
 
 function formatUploadSuccess(mode: ProfilePageConfig["mode"], payload: Record<string, unknown>) {

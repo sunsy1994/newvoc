@@ -44,11 +44,11 @@ def test_home_page_serves_task_management_ui(tmp_path: Path) -> None:
 def test_data_lineage_list_and_detail_api(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     monkeypatch.setattr(
-        "app.routers.tasks.list_lineage_nodes",
+        "app.routers.system.list_lineage_nodes",
         lambda **kwargs: {"summary": {"node_count": 1}, "nodes": [{"lineage_code": "metric.content_count"}]},
     )
     monkeypatch.setattr(
-        "app.routers.tasks.get_lineage_detail",
+        "app.routers.system.get_lineage_detail",
         lambda lineage_code: {"node": {"lineage_code": lineage_code}, "upstream": [], "downstream": []},
     )
 
@@ -63,13 +63,13 @@ def test_data_lineage_list_and_detail_api(tmp_path: Path, monkeypatch) -> None:
 
 def test_data_lineage_node_and_edge_mutation_api(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
-    monkeypatch.setattr("app.routers.tasks.create_lineage_node", lambda payload: {**payload, "is_system": False})
+    monkeypatch.setattr("app.routers.system.create_lineage_node", lambda payload: {**payload, "is_system": False})
     monkeypatch.setattr(
-        "app.routers.tasks.update_lineage_node",
+        "app.routers.system.update_lineage_node",
         lambda lineage_code, payload: {"lineage_code": lineage_code, **payload, "is_system": True},
     )
-    monkeypatch.setattr("app.routers.tasks.create_lineage_edge", lambda payload: {"edge_id": 8, **payload})
-    monkeypatch.setattr("app.routers.tasks.delete_lineage_edge", lambda edge_id: edge_id == 8)
+    monkeypatch.setattr("app.routers.system.create_lineage_edge", lambda payload: {"edge_id": 8, **payload})
+    monkeypatch.setattr("app.routers.system.delete_lineage_edge", lambda edge_id: edge_id == 8)
 
     node_payload = {
         "lineage_code": "metric.custom",
@@ -92,9 +92,9 @@ def test_data_lineage_node_and_edge_mutation_api(tmp_path: Path, monkeypatch) ->
 
 def test_data_lineage_api_maps_missing_and_validation_errors(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
-    monkeypatch.setattr("app.routers.tasks.get_lineage_detail", lambda lineage_code: None)
-    monkeypatch.setattr("app.routers.tasks.create_lineage_node", lambda payload: (_ for _ in ()).throw(ValueError("非法节点")))
-    monkeypatch.setattr("app.routers.tasks.delete_lineage_edge", lambda edge_id: False)
+    monkeypatch.setattr("app.routers.system.get_lineage_detail", lambda lineage_code: None)
+    monkeypatch.setattr("app.routers.system.create_lineage_node", lambda payload: (_ for _ in ()).throw(ValueError("非法节点")))
+    monkeypatch.setattr("app.routers.system.delete_lineage_edge", lambda edge_id: False)
 
     assert client.get("/api/system/data-lineage/missing").status_code == 404
     assert client.post("/api/system/data-lineage/nodes", json={}).status_code == 400
@@ -156,7 +156,7 @@ def test_asset_api_returns_business_assets(tmp_path: Path, monkeypatch) -> None:
             "rows": [{"event_name": "上市事件"}],
         }
 
-    monkeypatch.setattr("app.routers.tasks.list_assets", fake_list_assets)
+    monkeypatch.setattr("app.routers.assets.list_assets", fake_list_assets)
 
     response = client.get("/api/assets/events?q=上市")
 
@@ -189,7 +189,7 @@ def test_report_asset_detail_api_returns_event_and_competitor_views(tmp_path: Pa
             }
         return None
 
-    monkeypatch.setattr("app.routers.tasks.get_report_asset", fake_get_report_asset)
+    monkeypatch.setattr("app.routers.assets.get_report_asset", fake_get_report_asset)
 
     event_response = client.get("/api/assets/reports/event_report/7")
     competitor_response = client.get("/api/assets/reports/competitor_report/8")
@@ -226,7 +226,7 @@ def test_voc_event_api_returns_event_market_overview(tmp_path: Path, monkeypatch
             ]
         }
 
-    monkeypatch.setattr("app.routers.tasks.list_voc_events", fake_list_voc_events)
+    monkeypatch.setattr("app.routers.events.list_voc_events", fake_list_voc_events)
 
     response = client.get("/api/voc/events?q=launch")
 
@@ -247,7 +247,7 @@ def test_voc_event_detail_api_returns_kol_and_user_profile_story(tmp_path: Path,
             "asset_counts": {"contents": 12, "comments": 80},
         }
 
-    monkeypatch.setattr("app.routers.tasks.get_voc_event_detail", fake_get_voc_event_detail)
+    monkeypatch.setattr("app.routers.events.get_voc_event_detail", fake_get_voc_event_detail)
 
     response = client.get("/api/voc/events/event_001")
 
@@ -295,7 +295,7 @@ def test_voc_event_market_dashboard_api_returns_business_sections(tmp_path: Path
             "hot_posts": [{"content_id": "c1", "title": "试驾体验", "total_engagement": 999}],
         }
 
-    monkeypatch.setattr("app.routers.tasks.get_voc_event_market_dashboard", fake_dashboard)
+    monkeypatch.setattr("app.routers.events.get_voc_event_market_dashboard", fake_dashboard)
 
     response = client.get("/api/voc/events/event_001/market-dashboard")
 
@@ -332,7 +332,7 @@ def test_voc_event_discussion_point_comments_api_returns_comment_evidence(tmp_pa
             "offset": offset,
         }
 
-    monkeypatch.setattr("app.routers.tasks.get_voc_event_discussion_point_comments", fake_discussion_comments)
+    monkeypatch.setattr("app.routers.events.get_voc_event_discussion_point_comments", fake_discussion_comments)
 
     response = client.get("/api/voc/events/event_001/discussion-points/%E5%A4%96%E8%A7%82/comments")
 
@@ -361,7 +361,7 @@ def test_voc_event_product_dashboard_api_returns_focus_story(tmp_path: Path, mon
             },
         }
 
-    monkeypatch.setattr("app.routers.tasks.get_voc_event_product_dashboard", fake_product_dashboard)
+    monkeypatch.setattr("app.routers.events.get_voc_event_product_dashboard", fake_product_dashboard)
 
     response = client.get("/api/voc/events/event_001/product-dashboard")
 
@@ -399,7 +399,7 @@ def test_voc_event_content_detail_api_supports_comment_sort_and_paging(tmp_path:
             "sort": sort,
         }
 
-    monkeypatch.setattr("app.routers.tasks.get_voc_event_content_detail", fake_detail)
+    monkeypatch.setattr("app.routers.events.get_voc_event_content_detail", fake_detail)
 
     response = client.get("/api/voc/events/event_001/contents/content_001/detail?sort=published_at&limit=5&offset=10")
 
@@ -427,7 +427,7 @@ def test_voc_author_detail_api_returns_global_author_story(tmp_path: Path, monke
             "sankey": {"nodes": [{"id": "author:author_1", "label": "车圈老张", "layer": 0}], "links": []},
         }
 
-    monkeypatch.setattr("app.routers.tasks.get_voc_author_detail", fake_author_detail)
+    monkeypatch.setattr("app.routers.events.get_voc_author_detail", fake_author_detail)
 
     response = client.get("/api/voc/authors/author_1/detail")
 
@@ -442,7 +442,7 @@ def test_voc_author_detail_api_returns_global_author_story(tmp_path: Path, monke
 def test_voc_author_detail_api_returns_404_for_missing_author(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
-    monkeypatch.setattr("app.routers.tasks.get_voc_author_detail", lambda author_id: {"author": {}})
+    monkeypatch.setattr("app.routers.events.get_voc_author_detail", lambda author_id: {"author": {}})
 
     response = client.get("/api/voc/authors/missing/detail")
 
@@ -463,7 +463,7 @@ def test_competitor_work_api_passes_published_date_filters(tmp_path: Path, monke
             "rows": [],
         }
 
-    monkeypatch.setattr("app.routers.tasks.list_competitor_works", fake_list_competitor_works)
+    monkeypatch.setattr("app.routers.competitors.list_competitor_works", fake_list_competitor_works)
 
     response = client.get(
         "/api/competitors/works?q=途观&brand_name=上汽大众&account_type=经销商&start_date=2026-05-01&end_date=2026-05-31"
@@ -496,8 +496,8 @@ def test_competitor_work_insight_api_crud_and_missing_work(tmp_path: Path, monke
         }
         return saved[work_id]  # type: ignore[return-value]
 
-    monkeypatch.setattr("app.routers.tasks.get_competitor_work_insight", fake_get)
-    monkeypatch.setattr("app.routers.tasks.save_competitor_work_insight", fake_save)
+    monkeypatch.setattr("app.routers.competitors.get_competitor_work_insight", fake_get)
+    monkeypatch.setattr("app.routers.competitors.save_competitor_work_insight", fake_save)
 
     assert client.get("/api/competitors/works/work_001/insight").json()["insight_markdown"] == ""
     assert client.get("/api/competitors/works/missing/insight").status_code == 404
@@ -533,7 +533,7 @@ def test_asset_export_returns_excel_file(tmp_path: Path, monkeypatch) -> None:
             "rows": [{"event_name": "上市事件"}],
         }
 
-    monkeypatch.setattr("app.routers.tasks.list_assets", fake_list_assets)
+    monkeypatch.setattr("app.routers.assets.list_assets", fake_list_assets)
 
     response = client.get("/api/assets/events/export?q=上市")
 
@@ -557,7 +557,7 @@ def test_competitor_work_export_passes_current_filters(tmp_path: Path, monkeypat
             "rows": [{"title": "本周新增"}],
         }
 
-    monkeypatch.setattr("app.routers.tasks.list_competitor_works", fake_list_competitor_works)
+    monkeypatch.setattr("app.routers.competitors.list_competitor_works", fake_list_competitor_works)
 
     response = client.get(
         "/api/competitors/works/export?q=途观&brand_name=上汽大众&account_type=经销商&start_date=2026-05-01&end_date=2026-05-31"
@@ -608,7 +608,7 @@ def test_kol_sample_export_returns_excel_file(tmp_path: Path, monkeypatch) -> No
             ]
         )
 
-    monkeypatch.setattr("app.routers.tasks.export_kol_profile_samples", fake_export_kol_samples)
+    monkeypatch.setattr("app.routers.profiles.export_kol_profile_samples", fake_export_kol_samples)
 
     response = client.get("/api/profiles/kols/samples/export?days=7")
 
@@ -624,7 +624,7 @@ def test_kol_profile_upload_calls_loader(tmp_path: Path, monkeypatch) -> None:
         captured["source_file_name"] = source_file_name
         return {"loaded": 1}
 
-    monkeypatch.setattr("app.routers.tasks.load_kol_profiles", fake_load_kol_profiles)
+    monkeypatch.setattr("app.routers.profiles.load_kol_profiles", fake_load_kol_profiles)
     upload_path = tmp_path / "kol_profile.xlsx"
     pd.DataFrame(
         [
@@ -689,7 +689,7 @@ def test_comment_user_sample_export_returns_excel_file(tmp_path: Path, monkeypat
             ]
         )
 
-    monkeypatch.setattr("app.routers.tasks.export_comment_user_profile_samples", fake_export_comment_user_samples)
+    monkeypatch.setattr("app.routers.profiles.export_comment_user_profile_samples", fake_export_comment_user_samples)
 
     response = client.get("/api/profiles/comment-users/samples/export")
 
@@ -705,7 +705,7 @@ def test_comment_user_profile_upload_calls_loader(tmp_path: Path, monkeypatch) -
         captured["source_file_name"] = source_file_name
         return {"raw_loaded": 1, "profiles_loaded": 1, "label_scores_loaded": 1}
 
-    monkeypatch.setattr("app.routers.tasks.load_comment_user_profiles", fake_load_comment_user_profiles)
+    monkeypatch.setattr("app.routers.profiles.load_comment_user_profiles", fake_load_comment_user_profiles)
     upload_path = tmp_path / "comment_user_profile.xlsx"
     pd.DataFrame(
         [
@@ -743,7 +743,7 @@ def test_comment_user_profile_api_returns_profiles(tmp_path: Path, monkeypatch) 
             "rows": [{"main_label": "price_sensitive"}],
         }
 
-    monkeypatch.setattr("app.routers.tasks.list_comment_user_profiles", fake_list_comment_user_profiles)
+    monkeypatch.setattr("app.routers.profiles.list_comment_user_profiles", fake_list_comment_user_profiles)
 
     response = client.get("/api/profiles/comment-users?q=price&profile_batch=prompt_v1&limit=10&offset=20")
 
@@ -767,7 +767,7 @@ def test_comment_user_ai_profile_api_runs_profile(tmp_path: Path, monkeypatch) -
             "db_loaded": {"raw_loaded": 1, "profiles_loaded": 1, "label_scores_loaded": 3},
         }
 
-    monkeypatch.setattr("app.routers.tasks.run_comment_user_ai_profile", fake_run_comment_user_ai_profile)
+    monkeypatch.setattr("app.routers.profiles.run_comment_user_ai_profile", fake_run_comment_user_ai_profile)
 
     response = client.post(
         "/api/profiles/comment-users/comment_user_001/ai-run",
@@ -792,7 +792,7 @@ def test_comment_user_ai_profile_api_returns_clear_timeout_error(tmp_path: Path,
     def fake_run_comment_user_ai_profile(comment_user_id, **kwargs):
         raise httpx.ReadTimeout("timed out")
 
-    monkeypatch.setattr("app.routers.tasks.run_comment_user_ai_profile", fake_run_comment_user_ai_profile)
+    monkeypatch.setattr("app.routers.profiles.run_comment_user_ai_profile", fake_run_comment_user_ai_profile)
 
     response = client.post(
         "/api/profiles/comment-users/comment_user_001/ai-run",
@@ -834,8 +834,8 @@ def test_system_ai_config_api_reads_and_saves_without_returning_secret(tmp_path:
             "api_key_masked": "sk-****9876",
         }
 
-    monkeypatch.setattr("app.routers.tasks.get_default_ai_config", fake_get_default_ai_config)
-    monkeypatch.setattr("app.routers.tasks.save_default_ai_config", fake_save_default_ai_config)
+    monkeypatch.setattr("app.routers.system.get_default_ai_config", fake_get_default_ai_config)
+    monkeypatch.setattr("app.routers.system.save_default_ai_config", fake_save_default_ai_config)
 
     read_response = client.get("/api/system/ai-config")
     assert read_response.status_code == 200
@@ -892,8 +892,8 @@ def test_system_prompt_api_lists_and_saves_templates(tmp_path: Path, monkeypatch
             "is_enabled": payload["is_enabled"],
         }
 
-    monkeypatch.setattr("app.routers.tasks.list_prompt_templates", fake_list_prompt_templates)
-    monkeypatch.setattr("app.routers.tasks.save_prompt_template", fake_save_prompt_template)
+    monkeypatch.setattr("app.routers.system.list_prompt_templates", fake_list_prompt_templates)
+    monkeypatch.setattr("app.routers.system.save_prompt_template", fake_save_prompt_template)
 
     list_response = client.get("/api/system/prompts?scene=comment_user_profile")
     assert list_response.status_code == 200
@@ -948,8 +948,8 @@ def test_system_emoji_api_lists_and_saves_mappings(tmp_path: Path, monkeypatch) 
             "is_enabled": payload["is_enabled"],
         }
 
-    monkeypatch.setattr("app.routers.tasks.list_emoji_mappings", fake_list_emoji_mappings)
-    monkeypatch.setattr("app.routers.tasks.save_emoji_mapping", fake_save_emoji_mapping)
+    monkeypatch.setattr("app.routers.system.list_emoji_mappings", fake_list_emoji_mappings)
+    monkeypatch.setattr("app.routers.system.save_emoji_mapping", fake_save_emoji_mapping)
 
     list_response = client.get("/api/system/emojis?enabled_only=true")
     assert list_response.status_code == 200
@@ -993,7 +993,7 @@ def test_comment_user_ai_flow_api_returns_process_nodes(tmp_path: Path, monkeypa
             "summary": {"comment_user_count": 77, "profiled_user_count": 1},
         }
 
-    monkeypatch.setattr("app.routers.tasks.build_comment_user_ai_flow", fake_build_comment_user_ai_flow)
+    monkeypatch.setattr("app.routers.profiles.build_comment_user_ai_flow", fake_build_comment_user_ai_flow)
 
     response = client.get("/api/profiles/comment-users/ai-flow")
 
@@ -1104,7 +1104,7 @@ def test_voc_event_market_dashboard_api_returns_region_and_topic_sections(tmp_pa
             "hot_posts": [],
         }
 
-    monkeypatch.setattr("app.routers.tasks.get_voc_event_market_dashboard", fake_dashboard)
+    monkeypatch.setattr("app.routers.events.get_voc_event_market_dashboard", fake_dashboard)
 
     response = client.get("/api/voc/events/event_001/market-dashboard")
 
@@ -1128,7 +1128,7 @@ def test_unified_agent_api_accepts_competitor_report_without_event_id(tmp_path: 
             "report_asset": {"report_run_id": 42},
         }
 
-    monkeypatch.setattr("app.routers.tasks.dispatch_agent", fake_dispatch)
+    monkeypatch.setattr("app.routers.agents.dispatch_agent", fake_dispatch)
 
     response = client.post(
         "/api/agents/run",

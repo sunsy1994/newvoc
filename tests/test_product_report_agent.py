@@ -1057,8 +1057,8 @@ def test_product_report_agent_api_runs_and_reads_latest(tmp_path, monkeypatch) -
             "rendered_prompt": "Cached product report",
         }
 
-    monkeypatch.setattr("app.routers.tasks.run_product_report_agent", fake_run)
-    monkeypatch.setattr("app.routers.tasks.get_latest_product_report_agent_result", fake_latest)
+    monkeypatch.setattr("app.routers.reports.run_product_report_agent", fake_run)
+    monkeypatch.setattr("app.routers.reports.get_latest_product_report_agent_result", fake_latest)
     client = TestClient(create_app(tasks_dir=tmp_path / "tasks"))
 
     run_response = client.post("/api/voc/events/event_001/product/report-agent/run")
@@ -1075,7 +1075,7 @@ def test_product_report_agent_api_returns_404_without_cached_summary(tmp_path, m
 
     from app.main import create_app
 
-    monkeypatch.setattr("app.routers.tasks.get_latest_product_report_agent_result", lambda event_id, **kwargs: None)
+    monkeypatch.setattr("app.routers.reports.get_latest_product_report_agent_result", lambda event_id, **kwargs: None)
     client = TestClient(create_app(tasks_dir=tmp_path / "tasks"))
 
     response = client.get("/api/voc/events/event_001/product/report-agent/latest")

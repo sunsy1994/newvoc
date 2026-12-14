@@ -101,7 +101,7 @@ def test_unified_agent_api_returns_qa_scope_metadata(tmp_path, monkeypatch) -> N
             "react_rounds": 2,
         }
 
-    monkeypatch.setattr("app.routers.tasks.dispatch_agent", fake_dispatch)
+    monkeypatch.setattr("app.routers.agents.dispatch_agent", fake_dispatch)
     client = TestClient(create_app(tasks_dir=tmp_path / "tasks"))
     response = client.post(
         "/api/agents/run",
@@ -130,7 +130,7 @@ def test_unified_agent_api_dispatches_selected_capability(tmp_path, monkeypatch)
             "requires_clarification": False,
         }
 
-    monkeypatch.setattr("app.routers.tasks.dispatch_agent", fake_dispatch)
+    monkeypatch.setattr("app.routers.agents.dispatch_agent", fake_dispatch)
     client = TestClient(create_app(tasks_dir=tmp_path / "tasks"))
     history = [{"role": "user", "content": "看看近期情况"}]
 
@@ -172,7 +172,7 @@ def test_unified_agent_api_dispatches_insight_with_conversation_context(tmp_path
             "react_rounds": 1,
         }
 
-    monkeypatch.setattr("app.routers.tasks.dispatch_agent", fake_dispatch)
+    monkeypatch.setattr("app.routers.agents.dispatch_agent", fake_dispatch)
     client = TestClient(create_app(tasks_dir=tmp_path / "tasks"))
     history = [{"role": "user", "content": "我准备做一次配置调整"}]
     response = client.post(
@@ -198,7 +198,7 @@ def test_unified_qa_api_logs_unexpected_errors_and_returns_fallback(tmp_path, mo
     def fake_dispatch(capability: str, message: str, **kwargs) -> dict:
         raise RuntimeError("missing kol profile matrix")
 
-    monkeypatch.setattr("app.routers.tasks.dispatch_agent", fake_dispatch)
+    monkeypatch.setattr("app.routers.agents.dispatch_agent", fake_dispatch)
     client = TestClient(create_app(tasks_dir=tmp_path / "tasks"))
 
     response = client.post(
@@ -229,7 +229,7 @@ def test_unified_qa_api_logs_data_errors_and_returns_fallback(tmp_path, monkeypa
     def fake_dispatch(capability: str, message: str, **kwargs) -> dict:
         raise ValueError("no evidence rows for requested question")
 
-    monkeypatch.setattr("app.routers.tasks.dispatch_agent", fake_dispatch)
+    monkeypatch.setattr("app.routers.agents.dispatch_agent", fake_dispatch)
     client = TestClient(create_app(tasks_dir=tmp_path / "tasks"))
 
     response = client.post(
@@ -258,7 +258,7 @@ def test_unified_qa_api_logs_insufficient_evidence_answers(tmp_path, monkeypatch
             "requires_clarification": False,
         }
 
-    monkeypatch.setattr("app.routers.tasks.dispatch_agent", fake_dispatch)
+    monkeypatch.setattr("app.routers.agents.dispatch_agent", fake_dispatch)
     client = TestClient(create_app(tasks_dir=tmp_path / "tasks"))
 
     response = client.post(

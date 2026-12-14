@@ -94,6 +94,9 @@ export const navigation: NavigationItem[] = [
     href: "/system",
     icon: Settings2,
     children: [
+      { label: "用户管理", href: "/system/users", icon: UsersRound },
+      { label: "Agent 使用记录", href: "/system/usage", icon: Activity },
+      { label: "Agent 使用统计", href: "/system/usage/stats", icon: BarChart3 },
       { label: "参数维护", href: "/system/parameters", icon: SlidersHorizontal },
       { label: "提示词维护", href: "/system/prompts", icon: FileText },
       { label: "表情包维护", href: "/system/emojis", icon: SmilePlus },

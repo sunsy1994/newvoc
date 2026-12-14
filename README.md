@@ -49,11 +49,18 @@ pip install -r requirements.txt
 ```powershell
 $env:DATABASE_URL=$env:AUTOVOC_DATABASE_URL
 python -m app.services.db_loader init
+python -m app.services.workspace
 ```
 
 其中 `AUTOVOC_DATABASE_URL` 由本机或部署平台的秘密变量提供完整 PostgreSQL 连接串。
 
 初始化会创建 `data_asset` schema 及项目所需数据表。
+
+已有业务库只需在项目根目录运行 `python -m app.services.workspace`。它会创建独立的 `ai_workspace`，首次运行时为管理员 `admin` 输入两次密码（10 至 128 位）。已有管理员时重复运行会保留原密码。请在项目使用的同一 Python 环境和数据库连接下执行。
+
+通过 Next.js 首页登录后，在「系统管理 → 用户管理」创建普通账号。停用或重置密码会撤销该账号的登录会话。登录有效期 12 小时，连续 5 次密码错误会暂停登录 5 分钟。对外部署请使用 HTTPS 并设置 `AUTOVOC_SECURE_COOKIE=1`。配置非默认后端时，在构建和启动 Next.js 前都应设置 `AUTOVOC_API_BASE_URL`（以 /api 结尾）。
+
+普通用户可使用业务首页、看板和个人 AI 对话。新页面默认开启空白对话，点击「历史对话」可继续之前的会话。未绑定账号的旧浏览器记录不会导入。删除会话仅从个人列表移除，管理员在「Agent 使用记录」中仍能查看问题、回答和执行步骤。目前未设置自动清理周期，备份和迁移请包含 `ai_workspace` 并保护其中的个人信息。切换服务器时建议清空新实例的登录会话。
 
 ### 3. 启动 FastAPI
 

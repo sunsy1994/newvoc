@@ -7,12 +7,14 @@ from typing import Literal
 import httpx
 import psycopg
 from pydantic import BaseModel, Field
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.agents.progress import progress_sink
 from app.agents.core import AgentCapability, AgentCapabilityUnavailableError, dispatch_agent
+from app.routers.accounts import admin
+from app.services import workspace
 from app.services.agent_error_log import AgentErrorLog
 
 router = APIRouter()
@@ -27,6 +29,7 @@ class DataQuestionAgentRunRequest(BaseModel):
     question: str
     event_id: str | None = None
     history: list[DataQuestionHistoryItem] = Field(default_factory=list)
+    conversation_id: int | None = Field(default=None, gt=0)
 
 
 class AgentRunRequest(BaseModel):
@@ -34,6 +37,7 @@ class AgentRunRequest(BaseModel):
     message: str = Field(min_length=1)
     event_id: str | None = None
     history: list[DataQuestionHistoryItem] = Field(default_factory=list)
+    conversation_id: int | None = Field(default=None, gt=0)
 
 
 def get_agent_error_log(request: Request) -> AgentErrorLog:
@@ -67,6 +71,8 @@ def execute_agent_request(
     event_id: str | None,
     history_items: list[DataQuestionHistoryItem],
     error_log: AgentErrorLog | None = None,
+    *,
+    streaming: bool = False,
 ) -> dict:
     history = [item.model_dump() for item in history_items[-10:]]
 
@@ -78,7 +84,7 @@ def execute_agent_request(
                 error_reason=error_reason,
                 history=history,
             )
-        if progress_sink.get() and capability != "competitor_report":
+        if streaming and capability != "competitor_report":
             return {"status": "failed", "retryable": True, "answer": "本次执行未完成，请重试。"}
         if capability == "competitor_report":
             return {
@@ -130,32 +136,58 @@ def agent_response(
     message: str,
     event_id: str | None,
     history: list[DataQuestionHistoryItem],
+    conversation_id: int | None,
 ) -> dict | StreamingResponse:
-    args = (capability, message, event_id, history, get_agent_error_log(request))
-    if "application/x-ndjson" not in request.headers.get("accept", ""):
-        return execute_agent_request(*args)
+    try:
+        run_id, cid, previous = workspace.begin_run(request.state.user["id"], capability, message, conversation_id)
+    except LookupError:
+        raise HTTPException(404, "会话不存在")
+    if conversation_id is not None:
+        history = [DataQuestionHistoryItem(**item) for item in previous]
+    start = monotonic()
+    streaming = "application/x-ndjson" in request.headers.get("accept", "")
+
+    def execute(send):
+        steps = []
+
+        def record(event):
+            if event["status"] != "running":
+                steps.append(event)
+            if streaming:
+                send(event)
+
+        token = progress_sink.set(record)
+        try:
+            result = jsonable_encoder(execute_agent_request(
+                capability, message, event_id, history, get_agent_error_log(request), streaming=streaming
+            ))
+        except Exception:
+            workspace.finish_run(run_id, {"status": "failed", "answer": "执行失败"}, steps, round((monotonic() - start) * 1000))
+            raise
+        finally:
+            progress_sink.reset(token)
+        elapsed = round((monotonic() - start) * 1000)
+        if request.state.user["role"] != "admin":
+            result.pop("rendered_prompt", None)
+        workspace.finish_run(run_id, result, steps, elapsed)
+        result["conversation_id"] = cid
+        return {"type": "result", "result": result, "elapsed_ms": elapsed}
+
+    if not streaming:
+        return execute(None)["result"]
 
     async def stream():
         loop = asyncio.get_running_loop()
         queue = asyncio.Queue()
-        start = monotonic()
 
         def run():
             def send(event):
                 loop.call_soon_threadsafe(queue.put_nowait, event)
 
-            token = progress_sink.set(send)
             try:
-                result = execute_agent_request(*args)
-                send({
-                    "type": "result",
-                    "result": jsonable_encoder(result),
-                    "elapsed_ms": round((monotonic() - start) * 1000),
-                })
+                send(execute(send))
             except Exception:
                 send({"type": "error"})
-            finally:
-                progress_sink.reset(token)
 
         worker = asyncio.create_task(asyncio.to_thread(run))
         try:
@@ -177,14 +209,14 @@ def agent_response(
 @router.post("/api/agents/run", response_model=dict)
 def run_agent_api(payload: AgentRunRequest, request: Request) -> dict | StreamingResponse:
     event_id = None if payload.capability == "competitor_report" else payload.event_id
-    return agent_response(request, payload.capability, payload.message, event_id, payload.history)
+    return agent_response(request, payload.capability, payload.message, event_id, payload.history, payload.conversation_id)
 
 
 @router.post("/api/agents/data-question/run", response_model=dict)
 def run_data_question_agent_api(payload: DataQuestionAgentRunRequest, request: Request) -> dict | StreamingResponse:
-    return agent_response(request, "data_question", payload.question, payload.event_id, payload.history)
+    return agent_response(request, "data_question", payload.question, payload.event_id, payload.history, payload.conversation_id)
 
 
-@router.get("/api/system/agent-error-questions")
+@router.get("/api/system/agent-error-questions", dependencies=[Depends(admin)])
 def get_agent_error_questions(request: Request, limit: int = 100) -> dict:
     return get_agent_error_log(request).list(limit=limit)

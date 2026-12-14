@@ -65,6 +65,9 @@ AutoVOC 是面向汽车行业事件运营的 VOC 智能分析平台。系统把�
 | `/tasks/flow` | ETL 清理流程 | `FN-TASK` |
 | `/tasks/ai-profile-flow` | 用户画像 AI 打标流程 | `FN-TASK` |
 | `/tasks/scripts` | ETL 脚本维护与试跑 | `FN-TASK` |
+| `/system/users` | 账号创建、编辑、启停和密码重置 | `FN-SYSTEM` |
+| `/system/usage` | 审阅提问、回答、耗时和工具调用 | `FN-SYSTEM` |
+| `/system/usage/stats` | 按人员、部门、能力、状态与日期统计调用 | `FN-SYSTEM` |
 | `/system/parameters` | AI 参数维护 | `FN-SYSTEM` |
 | `/system/prompts` | Prompt 模板维护 | `FN-SYSTEM` |
 | `/system/emojis` | Emoji 语义映射 | `FN-SYSTEM` |
@@ -72,6 +75,8 @@ AutoVOC 是面向汽车行业事件运营的 VOC 智能分析平台。系统把�
 | `/system/data-lineage` | 数据血缘维护 | `FN-SYSTEM` |
 
 根路由 `/` 仅作为应用入口跳转，不承担独立业务功能。
+
+未登录时显示登录表单。普通用户可访问首页、事件看板和个人 AI 会话。资产、竞品维护、画像维护、任务与系统管理只开放给管理员。登录用户可从侧栏修改本人密码和退出。
 
 ## FN-HOME 业务首页与 AI 工作区
 
@@ -82,7 +87,7 @@ AutoVOC 是面向汽车行业事件运营的 VOC 智能分析平台。系统把�
 - 输出：业务概览卡片、趋势和事件列表；AI 回复、报告查看入口或证据不足提示。
 - 依赖：`/api/auto-voc/home`、`/api/voc/events`、`/api/agents/run`，以及 DWD/ADS、竞品表和 Agent dispatcher。
 - 空态与错误：无数据时显示导入提示；请求失败显示错误反馈，不伪造业务数字。
-- 缓存：报告类能力会持久化；首页数据和普通对话按请求读取。
+- 登录后使用个人会话。服务端按账号校验会话归属，续聊使用最近十条有效消息。用户删除会话后，管理员仍能审阅使用记录。
 - 限制：AI 能力是硬路由选择，不由模型在四类能力之间自由改写用户意图。
 
 ## FN-VOC-MARKET 市场看板

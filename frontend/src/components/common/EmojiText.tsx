@@ -19,7 +19,7 @@ function escapeRegExp(value: string) {
 async function fetchEmojiMappings() {
   if (emojiCache) return emojiCache;
   if (!emojiPromise) {
-    emojiPromise = fetch(`${apiBaseUrl}/system/emojis?enabled_only=true`, { cache: "no-store" })
+    emojiPromise = fetch(`${apiBaseUrl}/display/system/emojis?enabled_only=true`, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<EmojiListPayload>;

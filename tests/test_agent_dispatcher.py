@@ -81,7 +81,7 @@ def test_dispatcher_registers_insight_agent() -> None:
     assert dispatcher.AGENT_RUNNERS["insight"] is run_insight_agent
 
 
-def test_unified_agent_api_returns_qa_scope_metadata(tmp_path, monkeypatch) -> None:
+def test_unified_agent_api_returns_qa_scope_metadata(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -114,7 +114,7 @@ def test_unified_agent_api_returns_qa_scope_metadata(tmp_path, monkeypatch) -> N
     assert captured["capability"] == "qa"
 
 
-def test_unified_agent_api_dispatches_selected_capability(tmp_path, monkeypatch) -> None:
+def test_unified_agent_api_dispatches_selected_capability(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -154,7 +154,7 @@ def test_unified_agent_api_dispatches_selected_capability(tmp_path, monkeypatch)
     }
 
 
-def test_unified_agent_api_dispatches_insight_with_conversation_context(tmp_path, monkeypatch) -> None:
+def test_unified_agent_api_dispatches_insight_with_conversation_context(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -190,7 +190,7 @@ def test_unified_agent_api_dispatches_insight_with_conversation_context(tmp_path
     }
 
 
-def test_unified_qa_api_logs_unexpected_errors_and_returns_fallback(tmp_path, monkeypatch) -> None:
+def test_unified_qa_api_logs_unexpected_errors_and_returns_fallback(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -221,7 +221,7 @@ def test_unified_qa_api_logs_unexpected_errors_and_returns_fallback(tmp_path, mo
     assert records[0]["error_reason"] == "missing kol profile matrix"
 
 
-def test_unified_qa_api_logs_data_errors_and_returns_fallback(tmp_path, monkeypatch) -> None:
+def test_unified_qa_api_logs_data_errors_and_returns_fallback(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -245,7 +245,7 @@ def test_unified_qa_api_logs_data_errors_and_returns_fallback(tmp_path, monkeypa
     assert records[0]["error_reason"] == "no evidence rows for requested question"
 
 
-def test_unified_qa_api_logs_insufficient_evidence_answers(tmp_path, monkeypatch) -> None:
+def test_unified_qa_api_logs_insufficient_evidence_answers(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app

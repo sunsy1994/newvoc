@@ -8,7 +8,7 @@ from app.main import create_app
 
 
 @pytest.mark.parametrize("mode", ["answer", "clarify", "fail"])
-def test_question_progress_tracks_actual_nodes(mode, tmp_path, monkeypatch):
+def test_question_progress_tracks_actual_nodes(admin_session, mode, tmp_path, monkeypatch):
     decisions = iter([{"action": "list_events", "needs_clarification": mode == "clarify",
                        "clarification_question": "哪个事件？"}, {"answer": "结果"}])
     monkeypatch.setattr(parser, "call_configured_llm", lambda prompt: next(decisions))
@@ -43,7 +43,7 @@ def test_question_progress_tracks_actual_nodes(mode, tmp_path, monkeypatch):
         assert final["result"]["status"] == "failed"
 
 
-def test_qa_progress_keeps_both_tool_rounds(tmp_path, monkeypatch):
+def test_qa_progress_keeps_both_tool_rounds(admin_session, tmp_path, monkeypatch):
     from app.agents.qa import parser as qa_parser, tools as qa_tools
 
     monkeypatch.setattr(qa_tools, "resolve_event_context", lambda **kwargs: {"event_id": "demo"})

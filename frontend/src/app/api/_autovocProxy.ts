@@ -1,3 +1,5 @@
+import { sessionHeaders } from "@/lib/session";
+
 const backendApiBaseUrl = process.env.AUTOVOC_API_BASE_URL ?? "http://127.0.0.1:8000/api";
 
 function backendUrl(path: string): string {
@@ -19,6 +21,8 @@ export async function proxyAutovocPost(path: string, request: Request): Promise<
     const response = await fetch(backendUrl(path), {
       method: "POST",
       headers: {
+        ...sessionHeaders(),
+        "sec-fetch-site": request.headers.get("sec-fetch-site") ?? "none",
         "content-type": request.headers.get("content-type") ?? "application/json",
         accept: request.headers.get("accept") ?? "application/json",
       },
@@ -36,7 +40,7 @@ export async function proxyAutovocPost(path: string, request: Request): Promise<
 
 export async function proxyAutovocGet(path: string): Promise<Response> {
   try {
-    const response = await fetch(backendUrl(path), { cache: "no-store" });
+    const response = await fetch(backendUrl(path), { headers: sessionHeaders(), cache: "no-store" });
     return proxyResponse(response);
   } catch (error) {
     return Response.json(

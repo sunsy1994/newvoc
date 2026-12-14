@@ -264,7 +264,7 @@ def test_sales_v2_custom_prompt_cache_accepts_current_storyline_charts() -> None
     ]
 
 
-def test_sales_report_agent_api_runs_and_reads_latest(tmp_path, monkeypatch) -> None:
+def test_sales_report_agent_api_runs_and_reads_latest(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -301,7 +301,7 @@ def test_sales_report_agent_api_runs_and_reads_latest(tmp_path, monkeypatch) -> 
     assert latest_response.json()["summary"]["report_markdown"] == "# Cached Sales Report"
 
 
-def test_sales_report_agent_api_returns_404_without_cached_summary(tmp_path, monkeypatch) -> None:
+def test_sales_report_agent_api_returns_404_without_cached_summary(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app

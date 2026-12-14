@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -19,7 +19,6 @@ import {
   Search,
   Send,
   Sparkles,
-  Trash2,
   UsersRound,
   X,
 } from "lucide-react";
@@ -31,6 +30,8 @@ import type {
   AutoVocHotTopic,
   AutoVocKeyEvent,
 } from "@/types/autoVocHome";
+import { api, useAccount } from "@/components/layout/Account";
+import { ConversationHistory } from "@/components/home/ConversationHistory";
 import { apiBaseUrl } from "@/config/navigation";
 import { readAgentResponse, type AgentProgress } from "@/lib/agentProgress";
 import { ChatMessageList, type ChatMessage } from "@/components/home/ChatMessageList";
@@ -41,6 +42,7 @@ type AutoVocHomePageProps = {
 };
 
 type DataQuestionResult = {
+  conversation_id: number;
   status: string;
   retryable?: boolean;
   answer: string;
@@ -63,7 +65,16 @@ type DataQuestionResult = {
 const formatNumber = (value?: number | null) => Number(value ?? 0).toLocaleString("zh-CN");
 const formatDate = (value?: string | null) => (value ? value.slice(0, 10) : "未知时间");
 const ALL_BRANDS = "全部品牌";
-const CHAT_STORAGE_KEY = "auto-voc-chat-history-v1";
+type StoredMessage = {
+  id: number;
+  role: ChatMessage["role"];
+  content: string;
+  payload: Partial<DataQuestionResult>;
+  capability: string;
+  status: string;
+  steps: AgentProgress["steps"];
+  elapsed_ms: number;
+};
 
 function createChatMessage(role: ChatMessage["role"], content: string, options?: Pick<ChatMessage, "progress" | "suggestions" | "isError" | "reportPayload" | "reportAsset" | "insightPayload" | "retryQuestion" | "retryCapability">): ChatMessage {
   return {
@@ -715,7 +726,9 @@ function ExpandedAiWorkspace({
   messages,
   isAskingDataQuestion,
   progress,
-  onClearHistory,
+  conversationId,
+  openHistory,
+  onSelectConversation,
   onRetry,
 }: {
   activeSkillId: AiSkillId;
@@ -729,21 +742,14 @@ function ExpandedAiWorkspace({
   messages: ChatMessage[];
   isAskingDataQuestion: boolean;
   progress?: AgentProgress;
-  onClearHistory: () => void;
+  conversationId?: number;
+  openHistory: boolean;
+  onSelectConversation: (id?: number) => Promise<void>;
   onRetry: (question: string, capability: string) => void;
 }) {
   const selectedSkill = aiCapabilities.find((item) => item.id === activeSkillId) ?? aiCapabilities[0];
-  const initialMessageCountRef = useRef(messages.length);
-  const [showConversation, setShowConversation] = useState(false);
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const hasConversation = showConversation || isAskingDataQuestion;
-  const firstQuestion = messages.find((message) => message.role === "user")?.content;
-
-  useEffect(() => {
-    if (isAskingDataQuestion || messages.length > initialMessageCountRef.current) {
-      setShowConversation(true);
-    }
-  }, [isAskingDataQuestion, messages.length]);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(openHistory);
+  const hasConversation = messages.length > 0 || isAskingDataQuestion;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -779,8 +785,12 @@ function ExpandedAiWorkspace({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button type="button" disabled={isAskingDataQuestion} onClick={() => onSelectConversation()}
+              className="rounded-xl bg-[var(--sys-icon-fill)] px-3 py-3 text-xs font-semibold text-white disabled:opacity-50">新建对话</button>
             <button
               type="button"
+              aria-label="历史记录"
+              disabled={isAskingDataQuestion}
               onClick={() => setIsHistoryOpen(true)}
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--sys-border)] bg-white px-3 text-xs font-semibold text-[var(--sys-body)] transition hover:border-[var(--sys-icon-fill)] hover:text-[var(--sys-icon-fill)] focus-visible:outline-none focus-visible:shadow-[var(--sys-focus-ring)]"
             >
@@ -898,46 +908,17 @@ function ExpandedAiWorkspace({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--sys-muted)]">History</p>
-                  <h2 className="mt-1 text-lg font-semibold text-[var(--sys-ink)]">最近一次对话</h2>
+                  <h2 className="mt-1 text-lg font-semibold text-[var(--sys-ink)]">我的历史对话</h2>
                 </div>
                 <button type="button" onClick={() => setIsHistoryOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--sys-border)] bg-white text-[var(--sys-muted)]" aria-label="关闭历史记录">
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {firstQuestion ? (
-                <div className="mt-6 rounded-2xl border border-[var(--sys-border)] bg-white p-4 shadow-[var(--sys-card-shadow)]">
-                  <p className="line-clamp-3 text-sm font-semibold leading-6 text-[var(--sys-ink)]">{firstQuestion}</p>
-                  <p className="mt-3 text-xs text-[var(--sys-muted)]">当前记录共 {messages.length} 条消息</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowConversation(true);
-                      setIsHistoryOpen(false);
-                    }}
-                    className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-xl bg-[var(--sys-icon-fill)] text-xs font-semibold text-white transition hover:bg-[var(--theme-primary-hover)] focus-visible:outline-none focus-visible:shadow-[var(--sys-focus-ring)]"
-                  >
-                    查看历史对话
-                  </button>
-                </div>
-              ) : (
-                <div className="mt-6 rounded-2xl border border-dashed border-[var(--sys-border)] bg-[var(--theme-soft-panel)] p-5 text-sm text-[var(--sys-muted)]">还没有对话记录。</div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  onClearHistory();
-                  initialMessageCountRef.current = 0;
-                  setShowConversation(false);
-                  setIsHistoryOpen(false);
-                }}
-                disabled={!messages.length}
-                className="mt-auto inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--sys-border)] bg-white text-sm font-semibold text-[var(--sys-body)] transition hover:border-[var(--theme-negative)] hover:text-[var(--theme-negative)] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Trash2 className="h-4 w-4" />
-                清空当前记录
-              </button>
+              <ConversationHistory current={conversationId} select={async (id) => {
+                await onSelectConversation(id);
+                setIsHistoryOpen(false);
+              }} />
             </aside>
           </div>
         ) : null}
@@ -947,53 +928,47 @@ function ExpandedAiWorkspace({
 }
 
 function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVocKeyEvent[] }) {
+  const [openHistory, setOpenHistory] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [activeSkillId, setActiveSkillId] = useState<AiSkillId>("data");
   const [reportCapability, setReportCapability] = useState<ReportCapability>("report");
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [historyReady, setHistoryReady] = useState(false);
+  const [conversationId, setConversationId] = useState<number>();
   const [progress, setProgress] = useState<AgentProgress>();
   const [isAskingDataQuestion, setIsAskingDataQuestion] = useState(false);
   const selectedSkill = aiCapabilities.find((item) => item.id === activeSkillId) ?? aiCapabilities[0];
   const selectedPrompts = activeSkillId === "report" ? [] : selectedSkill.prompts.length ? selectedSkill.prompts : prompts;
   const isActiveSkillAvailable = activeSkillId === "data" || activeSkillId === "qa" || activeSkillId === "report" || activeSkillId === "insight";
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(CHAT_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as unknown;
-        if (Array.isArray(parsed)) {
-          const restored = parsed
-            .filter(
-              (item): item is ChatMessage =>
-                Boolean(item) &&
-                typeof item === "object" &&
-                typeof (item as ChatMessage).id === "string" &&
-                ((item as ChatMessage).role === "user" || (item as ChatMessage).role === "assistant") &&
-                typeof (item as ChatMessage).content === "string",
-            )
-            .map((item) => {
-              const { reportAsset: storedReportAsset, ...storedMessage } = item;
-              const reportAsset = toCompetitorReportAsset(storedReportAsset);
-              return reportAsset ? { ...storedMessage, reportAsset } : storedMessage;
-            });
-          setMessages(restored.slice(-50));
-        }
-      }
-    } catch {
-      localStorage.removeItem(CHAT_STORAGE_KEY);
-    } finally {
-      setHistoryReady(true);
+  async function selectConversation(id?: number) {
+    const rows = id ? await api<StoredMessage[]>("/conversations/" + id) : [];
+    setConversationId(id);
+    const last = rows[rows.length - 1]?.capability;
+    if (last === "report" || last === "competitor_report") {
+      setActiveSkillId("report");
+      setReportCapability(last);
+    } else if (last) {
+      setActiveSkillId(last === "qa" || last === "insight" ? last : "data");
     }
-  }, []);
-
-  useEffect(() => {
-    if (historyReady) {
-      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages.slice(-50)));
-    }
-  }, [historyReady, messages]);
+    setQuestion("");
+    setProgress(undefined);
+    setMessages(rows.map(({ id, role, content, payload, status, steps, elapsed_ms, capability }, index) => {
+      const base = { id: String(id), role, content };
+      if (role === "user") return base;
+      return {
+        ...base,
+        suggestions: payload.suggested_questions,
+        isError: status === "failed",
+        progress: { steps, elapsedMs: elapsed_ms },
+        insightPayload: payload.insight_result,
+        reportAsset: toCompetitorReportAsset(payload.report_asset),
+        reportPayload: payload.summary?.structured_report ? payload as ReportAgentPayload : undefined,
+        retryQuestion: payload.retryable ? rows[index - 1]?.content : undefined,
+        retryCapability: capability === "data_question" ? "data" : capability,
+      };
+    }));
+  }
 
   async function submitDataQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1037,15 +1012,19 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
                 ...(capability === "report"
                   ? { event_id: events[0]?.event_id ?? null }
                   : {}),
-                history: messages.slice(-10).map(({ role, content }) => ({ role, content })),
+                conversation_id: conversationId,
               }
             : {
                 question: trimmedQuestion,
                 event_id: null,
-                history: messages.slice(-10).map(({ role, content }) => ({ role, content })),
+                conversation_id: conversationId,
               },
         ),
       });
+      if (response.status === 401) {
+        window.location.replace("/auto-voc");
+        return;
+      }
       if (!response.ok) {
         const detail = (await response.json().catch(() => null)) as { detail?: string } | null;
         throw new Error(detail?.detail ?? `AI ${selectedSkill.title}失败：${response.status}`);
@@ -1054,6 +1033,7 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
         execution = update;
         setProgress(update);
       });
+      setConversationId(result.conversation_id);
       const reportAsset: CompetitorReportAsset | undefined =
         capability === "competitor_report" && result.report_asset?.report_run_id != null
           ? toCompetitorReportAsset(result.report_asset)
@@ -1105,14 +1085,16 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
           onSkillChange={setActiveSkillId}
           reportCapability={reportCapability}
           onReportCapabilityChange={setReportCapability}
-          onClose={() => setIsExpanded(false)}
+          openHistory={openHistory}
+          onClose={() => { setIsExpanded(false); setOpenHistory(false); }}
           question={question}
           onQuestionChange={setQuestion}
           onSubmit={submitDataQuestion}
           messages={messages}
           isAskingDataQuestion={isAskingDataQuestion}
           progress={progress}
-          onClearHistory={() => setMessages([])}
+          conversationId={conversationId}
+          onSelectConversation={selectConversation}
           onRetry={(retryQuestion, retryCapability) =>
             runAgentQuestion(retryQuestion, retryCapability as RetryCapability, { appendUserMessage: false })
           }
@@ -1136,6 +1118,10 @@ function AiCopilotPanel({ prompts, events }: { prompts: string[]; events: AutoVo
         </p>
       </div>
 
+      <div className="mt-3 flex justify-end gap-4 text-xs font-medium text-[var(--sys-icon-fill)]">
+        <button disabled={isAskingDataQuestion} onClick={() => selectConversation()}>新建对话</button>
+        <button disabled={isAskingDataQuestion} onClick={() => { setOpenHistory(true); setIsExpanded(true); }}>历史对话</button>
+      </div>
       {messages.length || isAskingDataQuestion ? (
         <div className="mt-5 flex min-h-0 flex-1 flex-col">
           <CompactSkillSwitcher activeSkillId={activeSkillId} onSkillChange={setActiveSkillId} />
@@ -1227,6 +1213,7 @@ function EmptyCard({ title, text }: { title: string; text: string }) {
 }
 
 export function AutoVocHomePage({ payload }: AutoVocHomePageProps) {
+  const admin = useAccount()?.role === "admin";
   if (!payload) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center">
@@ -1279,9 +1266,9 @@ export function AutoVocHomePage({ payload }: AutoVocHomePageProps) {
                 <p className="text-xs font-medium text-[var(--sys-muted)]">Competitor Updates</p>
                 <h2 className="mt-1 text-lg font-semibold text-[var(--sys-ink)]">竞品动态</h2>
               </div>
-              <Link href="/competitors/works" className="rounded-xl border border-[var(--sys-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--sys-body)] hover:text-[var(--sys-icon-fill)]">
+              {admin && <Link href="/competitors/works" className="rounded-xl border border-[var(--sys-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--sys-body)] hover:text-[var(--sys-icon-fill)]">
                 作品库
-              </Link>
+              </Link>}
             </div>
             {payload.competitor_updates.length ? (
               <div className="space-y-2.5">

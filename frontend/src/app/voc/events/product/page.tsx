@@ -1,3 +1,4 @@
+import { sessionHeaders } from "@/lib/session";
 import { PackageSearch } from "lucide-react";
 
 import { ProductAiSummaryCard } from "@/components/voc/ProductAiSummaryCard";
@@ -11,7 +12,7 @@ import type { ProductDashboardPayload, VocEvent } from "@/types/vocMarket";
 
 async function getEvents(): Promise<VocEvent[]> {
   try {
-    const response = await fetch(`${serverApiBaseUrl}/voc/events`, { cache: "no-store" });
+    const response = await fetch(`${serverApiBaseUrl}/voc/events`, { headers: sessionHeaders(), cache: "no-store" });
     if (!response.ok) return [];
     const payload = (await response.json()) as { events?: VocEvent[] };
     return payload.events ?? [];
@@ -23,7 +24,7 @@ async function getEvents(): Promise<VocEvent[]> {
 async function getProductDashboard(eventId: string): Promise<ProductDashboardPayload | null> {
   try {
     const response = await fetch(`${serverApiBaseUrl}/voc/events/${encodeURIComponent(eventId)}/product-dashboard`, {
-      cache: "no-store",
+      headers: sessionHeaders(), cache: "no-store",
     });
     if (!response.ok) return null;
     return (await response.json()) as ProductDashboardPayload;

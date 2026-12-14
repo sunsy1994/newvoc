@@ -64,7 +64,7 @@ def test_next_frontend_proxies_backend_api_and_has_pages_for_navigation_links() 
     navigation = (root / "src/config/navigation.ts").read_text(encoding="utf-8")
 
     assert "rewrites" in next_config
-    assert "http://127.0.0.1:8000/api/:path*" in next_config
+    assert "http://127.0.0.1:8000/api" in next_config and "/:path*" in next_config
 
     expected_pages = [
         "src/app/voc/events/product/page.tsx",
@@ -1500,7 +1500,7 @@ def test_auto_voc_home_copilot_has_data_question_entry() -> None:
     assert "apiBaseUrl" in component
     assert "event_id: null" in component
     assert "submitDataQuestion" in component
-    assert "history: messages.slice(-10)" in component
+    assert "conversation_id: conversationId" in component
     assert "dataQuestionResult.trace" not in component
 
 
@@ -1556,8 +1556,7 @@ def test_auto_voc_competitor_report_request_and_asset_action_contract() -> None:
     assert 'report_asset?: { report_run_id?: string | number | null }' in home
     assert 'function toCompetitorReportAsset' in home
     assert 'return { report_run_id: String(asset.report_run_id) }' in home
-    assert 'const { reportAsset: storedReportAsset, ...storedMessage }' in home
-    assert 'toCompetitorReportAsset(storedReportAsset)' in home
+    assert "toCompetitorReportAsset(payload.report_asset)" in home
     assert 'toCompetitorReportAsset(result.report_asset)' in home
     assert 'reportAsset: activeSkillId === "report"' not in home
     assert "reportAsset," in home
@@ -1568,7 +1567,7 @@ def test_auto_voc_competitor_report_request_and_asset_action_contract() -> None:
     assert "rendered_prompt" not in types.split("export type CompetitorReportAsset", 1)[1].split("};", 1)[0]
     assert "reportAsset.report_run_id" in messages
     assert (
-        "href={`/assets/reports?report_type=competitor_report&report_run_id=${encodeURIComponent(String(message.reportAsset.report_run_id))}`}"
+        "href={`/api/my-reports/${encodeURIComponent(String(message.reportAsset.report_run_id))}`}"
         in messages
     )
     assert "查看竞品报告" in messages
@@ -1614,10 +1613,10 @@ def test_auto_voc_home_uses_shared_persistent_chatbi_conversation() -> None:
     message_list = Path("frontend/src/components/home/ChatMessageList.tsx").read_text(encoding="utf-8")
 
     assert "type ChatMessage" in component
-    assert 'CHAT_STORAGE_KEY = "auto-voc-chat-history-v1"' in component
-    assert "localStorage.getItem(CHAT_STORAGE_KEY)" in component
-    assert "localStorage.setItem(CHAT_STORAGE_KEY" in component
-    assert "history: messages.slice(-10)" in component
+    assert "CHAT_STORAGE_KEY" not in component
+    assert 'api<StoredMessage[]>("/conversations/"' in component
+    assert "ConversationHistory" in component
+    assert "conversation_id: conversationId" in component
     assert "messages={messages}" in component
     assert "ChatMessageList" in component
     assert "suggested_questions" in component

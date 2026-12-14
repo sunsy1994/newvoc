@@ -116,7 +116,8 @@ export function ChatMessageList({ messages, isLoading, progress, onSuggestionCli
             ) : null}
             {message.role === "assistant" && message.reportAsset?.report_run_id != null ? (
               <a
-                href={`/assets/reports?report_type=competitor_report&report_run_id=${encodeURIComponent(String(message.reportAsset.report_run_id))}`}
+                target="_blank" rel="noopener noreferrer"
+                href={`/api/my-reports/${encodeURIComponent(String(message.reportAsset.report_run_id))}`}
                 className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[var(--sys-border)] bg-[var(--theme-soft-panel)] px-3 py-2 text-xs font-semibold text-[var(--sys-icon-fill)] transition hover:border-[var(--sys-icon-fill)] hover:bg-white"
               >
                 <FileSearch className="h-4 w-4" />

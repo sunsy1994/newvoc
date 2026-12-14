@@ -18,6 +18,8 @@ export function NavItem({ label, href, icon: Icon, active, variant, badge }: Nav
   return (
     <Link
       href={href}
+      aria-label={label}
+      title={label}
       className={cn(
         "group flex min-h-10 items-center justify-between rounded-[11px] px-3 text-[13px] font-medium transition-all duration-200 ease-out focus-visible:outline-none focus-visible:shadow-[var(--sys-focus-ring)] max-lg:justify-center",
         isPrimary

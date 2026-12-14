@@ -1,3 +1,4 @@
+import { sessionHeaders } from "@/lib/session";
 import { Activity, FileText, MessageCircle, Repeat2, Sparkles } from "lucide-react";
 
 import { CommentQualityStoryCard } from "@/components/voc/CommentQualityStoryCard";
@@ -15,7 +16,7 @@ import type { MarketDashboardPayload, VocEvent } from "@/types/vocMarket";
 
 async function getEvents(): Promise<VocEvent[]> {
   try {
-    const response = await fetch(`${serverApiBaseUrl}/voc/events`, { cache: "no-store" });
+    const response = await fetch(`${serverApiBaseUrl}/voc/events`, { headers: sessionHeaders(), cache: "no-store" });
     if (!response.ok) return [];
     const payload = (await response.json()) as { events?: VocEvent[] };
     return payload.events ?? [];
@@ -27,7 +28,7 @@ async function getEvents(): Promise<VocEvent[]> {
 async function getMarketDashboard(eventId: string): Promise<MarketDashboardPayload | null> {
   try {
     const response = await fetch(`${serverApiBaseUrl}/voc/events/${encodeURIComponent(eventId)}/market-dashboard`, {
-      cache: "no-store",
+      headers: sessionHeaders(), cache: "no-store",
     });
     if (!response.ok) return null;
     return (await response.json()) as MarketDashboardPayload;

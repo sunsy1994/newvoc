@@ -1033,7 +1033,7 @@ def test_run_product_report_agent_does_not_attach_storyline_without_renderable_c
     assert "storyline" not in result["summary"]["report_narrative"]
 
 
-def test_product_report_agent_api_runs_and_reads_latest(tmp_path, monkeypatch) -> None:
+def test_product_report_agent_api_runs_and_reads_latest(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -1070,7 +1070,7 @@ def test_product_report_agent_api_runs_and_reads_latest(tmp_path, monkeypatch) -
     assert latest_response.json()["summary"]["report_markdown"] == "# Cached Product Report"
 
 
-def test_product_report_agent_api_returns_404_without_cached_summary(tmp_path, monkeypatch) -> None:
+def test_product_report_agent_api_returns_404_without_cached_summary(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app

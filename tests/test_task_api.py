@@ -23,7 +23,7 @@ def make_client_with_script(tmp_path: Path) -> TestClient:
     )
 
 
-def test_list_tasks_starts_empty(tmp_path: Path) -> None:
+def test_list_tasks_starts_empty(admin_session, tmp_path: Path) -> None:
     client = make_client(tmp_path)
 
     response = client.get("/api/tasks")
@@ -32,7 +32,7 @@ def test_list_tasks_starts_empty(tmp_path: Path) -> None:
     assert response.json() == []
 
 
-def test_home_page_serves_task_management_ui(tmp_path: Path) -> None:
+def test_home_page_serves_task_management_ui(admin_session, tmp_path: Path) -> None:
     client = make_client(tmp_path)
 
     response = client.get("/")
@@ -41,7 +41,7 @@ def test_home_page_serves_task_management_ui(tmp_path: Path) -> None:
     assert "任务管理" in response.text
 
 
-def test_data_lineage_list_and_detail_api(tmp_path: Path, monkeypatch) -> None:
+def test_data_lineage_list_and_detail_api(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     monkeypatch.setattr(
         "app.routers.system.list_lineage_nodes",
@@ -61,7 +61,7 @@ def test_data_lineage_list_and_detail_api(tmp_path: Path, monkeypatch) -> None:
     assert detail_response.json()["node"]["lineage_code"] == "metric.content_count"
 
 
-def test_data_lineage_node_and_edge_mutation_api(tmp_path: Path, monkeypatch) -> None:
+def test_data_lineage_node_and_edge_mutation_api(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     monkeypatch.setattr("app.routers.system.create_lineage_node", lambda payload: {**payload, "is_system": False})
     monkeypatch.setattr(
@@ -90,7 +90,7 @@ def test_data_lineage_node_and_edge_mutation_api(tmp_path: Path, monkeypatch) ->
     assert client.delete("/api/system/data-lineage/edges/8").status_code == 200
 
 
-def test_data_lineage_api_maps_missing_and_validation_errors(tmp_path: Path, monkeypatch) -> None:
+def test_data_lineage_api_maps_missing_and_validation_errors(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     monkeypatch.setattr("app.routers.system.get_lineage_detail", lambda lineage_code: None)
     monkeypatch.setattr("app.routers.system.create_lineage_node", lambda payload: (_ for _ in ()).throw(ValueError("非法节点")))
@@ -101,7 +101,7 @@ def test_data_lineage_api_maps_missing_and_validation_errors(tmp_path: Path, mon
     assert client.delete("/api/system/data-lineage/edges/99").status_code == 404
 
 
-def test_template_download(tmp_path: Path) -> None:
+def test_template_download(admin_session, tmp_path: Path) -> None:
     client = make_client(tmp_path)
 
     response = client.get("/api/templates/comment_upload_template.xlsx")
@@ -110,7 +110,7 @@ def test_template_download(tmp_path: Path) -> None:
     assert response.headers["content-disposition"].startswith("attachment;")
 
 
-def test_etl_flow_api_enriches_selected_batch(tmp_path: Path) -> None:
+def test_etl_flow_api_enriches_selected_batch(admin_session, tmp_path: Path) -> None:
     client = make_client(tmp_path)
     task = client.app.state.task_store.create_task(input_files={})
     client.app.state.task_store.update_task(task["batch_id"], summary={"dwd_comment": 19})
@@ -123,7 +123,7 @@ def test_etl_flow_api_enriches_selected_batch(tmp_path: Path) -> None:
     assert comment_node["metrics"]["dwd_comment"] == 19
 
 
-def test_script_api_reads_and_saves_with_backup(tmp_path: Path) -> None:
+def test_script_api_reads_and_saves_with_backup(admin_session, tmp_path: Path) -> None:
     client = make_client_with_script(tmp_path)
 
     read_response = client.get("/api/etl/script")
@@ -136,7 +136,7 @@ def test_script_api_reads_and_saves_with_backup(tmp_path: Path) -> None:
     assert save_response.json()["backups"]
 
 
-def test_script_test_run_requires_existing_batch(tmp_path: Path) -> None:
+def test_script_test_run_requires_existing_batch(admin_session, tmp_path: Path) -> None:
     client = make_client_with_script(tmp_path)
 
     response = client.post("/api/etl/script/test-run", json={"batch_id": "missing"})
@@ -144,7 +144,7 @@ def test_script_test_run_requires_existing_batch(tmp_path: Path) -> None:
     assert response.status_code == 404
 
 
-def test_asset_api_returns_business_assets(tmp_path: Path, monkeypatch) -> None:
+def test_asset_api_returns_business_assets(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_list_assets(asset_key, q=None, limit=50, offset=0):
@@ -165,7 +165,7 @@ def test_asset_api_returns_business_assets(tmp_path: Path, monkeypatch) -> None:
     assert response.json()["rows"][0]["event_name"] == "上市事件"
 
 
-def test_report_asset_detail_api_returns_event_and_competitor_views(tmp_path: Path, monkeypatch) -> None:
+def test_report_asset_detail_api_returns_event_and_competitor_views(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_get_report_asset(report_type: str, report_run_id: int):
@@ -202,7 +202,7 @@ def test_report_asset_detail_api_returns_event_and_competitor_views(tmp_path: Pa
     assert client.get("/api/assets/reports/competitor_report/99").status_code == 404
 
 
-def test_report_asset_detail_api_validates_type_and_integer_id(tmp_path: Path) -> None:
+def test_report_asset_detail_api_validates_type_and_integer_id(admin_session, tmp_path: Path) -> None:
     client = make_client(tmp_path)
 
     assert client.get("/api/assets/reports/unknown/1").status_code == 404
@@ -210,7 +210,7 @@ def test_report_asset_detail_api_validates_type_and_integer_id(tmp_path: Path) -
     assert client.get("/api/assets/reports/event_report/0").status_code == 404
 
 
-def test_voc_event_api_returns_event_market_overview(tmp_path: Path, monkeypatch) -> None:
+def test_voc_event_api_returns_event_market_overview(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_list_voc_events(q=None, limit=20):
@@ -234,7 +234,7 @@ def test_voc_event_api_returns_event_market_overview(tmp_path: Path, monkeypatch
     assert response.json()["events"][0]["event_id"] == "event_001"
 
 
-def test_voc_event_detail_api_returns_kol_and_user_profile_story(tmp_path: Path, monkeypatch) -> None:
+def test_voc_event_detail_api_returns_kol_and_user_profile_story(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_get_voc_event_detail(event_id):
@@ -258,7 +258,7 @@ def test_voc_event_detail_api_returns_kol_and_user_profile_story(tmp_path: Path,
     assert payload["user_profiles"][0]["main_label"] == "price sensitive"
 
 
-def test_voc_event_market_dashboard_api_returns_business_sections(tmp_path: Path, monkeypatch) -> None:
+def test_voc_event_market_dashboard_api_returns_business_sections(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_dashboard(event_id):
@@ -308,7 +308,7 @@ def test_voc_event_market_dashboard_api_returns_business_sections(tmp_path: Path
     assert payload["hot_posts"][0]["title"] == "试驾体验"
 
 
-def test_voc_event_discussion_point_comments_api_returns_comment_evidence(tmp_path: Path, monkeypatch) -> None:
+def test_voc_event_discussion_point_comments_api_returns_comment_evidence(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_discussion_comments(event_id, aspect, limit=20, offset=0):
@@ -344,7 +344,7 @@ def test_voc_event_discussion_point_comments_api_returns_comment_evidence(tmp_pa
     assert payload["comments"][0]["purchase_signal"] == "中"
 
 
-def test_voc_event_product_dashboard_api_returns_focus_story(tmp_path: Path, monkeypatch) -> None:
+def test_voc_event_product_dashboard_api_returns_focus_story(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_product_dashboard(event_id):
@@ -372,7 +372,7 @@ def test_voc_event_product_dashboard_api_returns_focus_story(tmp_path: Path, mon
     assert payload["product_focus_story"]["aspects"][0]["positive_rate"] == 66.7
 
 
-def test_voc_event_content_detail_api_supports_comment_sort_and_paging(tmp_path: Path, monkeypatch) -> None:
+def test_voc_event_content_detail_api_supports_comment_sort_and_paging(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -413,7 +413,7 @@ def test_voc_event_content_detail_api_supports_comment_sort_and_paging(tmp_path:
     assert payload["total"] == 21
 
 
-def test_voc_author_detail_api_returns_global_author_story(tmp_path: Path, monkeypatch) -> None:
+def test_voc_author_detail_api_returns_global_author_story(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_author_detail(author_id):
@@ -439,7 +439,7 @@ def test_voc_author_detail_api_returns_global_author_story(tmp_path: Path, monke
     assert payload["sankey"]["nodes"][0]["layer"] == 0
 
 
-def test_voc_author_detail_api_returns_404_for_missing_author(tmp_path: Path, monkeypatch) -> None:
+def test_voc_author_detail_api_returns_404_for_missing_author(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     monkeypatch.setattr("app.routers.events.get_voc_author_detail", lambda author_id: {"author": {}})
@@ -449,7 +449,7 @@ def test_voc_author_detail_api_returns_404_for_missing_author(tmp_path: Path, mo
     assert response.status_code == 404
 
 
-def test_competitor_work_api_passes_published_date_filters(tmp_path: Path, monkeypatch) -> None:
+def test_competitor_work_api_passes_published_date_filters(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -477,7 +477,7 @@ def test_competitor_work_api_passes_published_date_filters(tmp_path: Path, monke
     assert captured["end_date"] == "2026-05-31"
 
 
-def test_competitor_work_insight_api_crud_and_missing_work(tmp_path: Path, monkeypatch) -> None:
+def test_competitor_work_insight_api_crud_and_missing_work(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     saved: dict[str, object] = {}
 
@@ -521,7 +521,7 @@ def test_competitor_work_insight_api_crud_and_missing_work(tmp_path: Path, monke
     ).status_code == 404
 
 
-def test_asset_export_returns_excel_file(tmp_path: Path, monkeypatch) -> None:
+def test_asset_export_returns_excel_file(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_list_assets(asset_key, q=None, limit=50, offset=0, max_limit=200):
@@ -543,7 +543,7 @@ def test_asset_export_returns_excel_file(tmp_path: Path, monkeypatch) -> None:
     assert response.content.startswith(b"PK")
 
 
-def test_competitor_work_export_passes_current_filters(tmp_path: Path, monkeypatch) -> None:
+def test_competitor_work_export_passes_current_filters(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -573,7 +573,7 @@ def test_competitor_work_export_passes_current_filters(tmp_path: Path, monkeypat
     assert response.content.startswith(b"PK")
 
 
-def test_task_table_export_returns_excel_file(tmp_path: Path) -> None:
+def test_task_table_export_returns_excel_file(admin_session, tmp_path: Path) -> None:
     client = make_client(tmp_path)
     task = client.app.state.task_store.create_task(input_files={})
     output_dir = client.app.state.task_store.output_dir(task["batch_id"])
@@ -590,7 +590,7 @@ def test_task_table_export_returns_excel_file(tmp_path: Path) -> None:
     assert response.content.startswith(b"PK")
 
 
-def test_kol_sample_export_returns_excel_file(tmp_path: Path, monkeypatch) -> None:
+def test_kol_sample_export_returns_excel_file(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_export_kol_samples(days=7):
@@ -616,7 +616,7 @@ def test_kol_sample_export_returns_excel_file(tmp_path: Path, monkeypatch) -> No
     assert response.content.startswith(b"PK")
 
 
-def test_kol_profile_upload_calls_loader(tmp_path: Path, monkeypatch) -> None:
+def test_kol_profile_upload_calls_loader(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -650,7 +650,7 @@ def test_kol_profile_upload_calls_loader(tmp_path: Path, monkeypatch) -> None:
     assert captured["source_file_name"] == "kol_profile.xlsx"
 
 
-def test_kol_profile_upload_returns_clear_error_for_missing_author_id(tmp_path: Path) -> None:
+def test_kol_profile_upload_returns_clear_error_for_missing_author_id(admin_session, tmp_path: Path) -> None:
     client = make_client(tmp_path)
     upload_path = tmp_path / "kol_profile_missing_author_id.xlsx"
     pd.DataFrame([{"kol_main_type": "车型实测测评KOL"}]).to_excel(upload_path, index=False)
@@ -665,7 +665,7 @@ def test_kol_profile_upload_returns_clear_error_for_missing_author_id(tmp_path: 
     assert "author_id" in response.json()["detail"]
 
 
-def test_comment_user_sample_export_returns_excel_file(tmp_path: Path, monkeypatch) -> None:
+def test_comment_user_sample_export_returns_excel_file(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_export_comment_user_samples():
@@ -697,7 +697,7 @@ def test_comment_user_sample_export_returns_excel_file(tmp_path: Path, monkeypat
     assert response.content.startswith(b"PK")
 
 
-def test_comment_user_profile_upload_calls_loader(tmp_path: Path, monkeypatch) -> None:
+def test_comment_user_profile_upload_calls_loader(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -729,7 +729,7 @@ def test_comment_user_profile_upload_calls_loader(tmp_path: Path, monkeypatch) -
     assert captured["source_file_name"] == "comment_user_profile.xlsx"
 
 
-def test_comment_user_profile_api_returns_profiles(tmp_path: Path, monkeypatch) -> None:
+def test_comment_user_profile_api_returns_profiles(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -752,7 +752,7 @@ def test_comment_user_profile_api_returns_profiles(tmp_path: Path, monkeypatch) 
     assert captured == {"q": "price", "profile_batch": "prompt_v1", "limit": 10, "offset": 20}
 
 
-def test_comment_user_ai_profile_api_runs_profile(tmp_path: Path, monkeypatch) -> None:
+def test_comment_user_ai_profile_api_runs_profile(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -786,7 +786,7 @@ def test_comment_user_ai_profile_api_runs_profile(tmp_path: Path, monkeypatch) -
     assert captured["prompt_path"].name == "画像提示词.txt"
 
 
-def test_comment_user_ai_profile_api_returns_clear_timeout_error(tmp_path: Path, monkeypatch) -> None:
+def test_comment_user_ai_profile_api_returns_clear_timeout_error(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_run_comment_user_ai_profile(comment_user_id, **kwargs):
@@ -807,7 +807,7 @@ def test_comment_user_ai_profile_api_returns_clear_timeout_error(tmp_path: Path,
     assert "AI画像调用超时" in response.json()["detail"]
 
 
-def test_system_ai_config_api_reads_and_saves_without_returning_secret(tmp_path: Path, monkeypatch) -> None:
+def test_system_ai_config_api_reads_and_saves_without_returning_secret(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -860,7 +860,7 @@ def test_system_ai_config_api_reads_and_saves_without_returning_secret(tmp_path:
     assert captured["model_name"] == "new-model"
 
 
-def test_system_prompt_api_lists_and_saves_templates(tmp_path: Path, monkeypatch) -> None:
+def test_system_prompt_api_lists_and_saves_templates(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -918,7 +918,7 @@ def test_system_prompt_api_lists_and_saves_templates(tmp_path: Path, monkeypatch
 
 
 
-def test_system_emoji_api_lists_and_saves_mappings(tmp_path: Path, monkeypatch) -> None:
+def test_system_emoji_api_lists_and_saves_mappings(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -971,7 +971,7 @@ def test_system_emoji_api_lists_and_saves_mappings(tmp_path: Path, monkeypatch) 
     assert save_response.json()["emoji_value"] == "??"
     assert captured["saved"]["emoji_code"] == "[??]"
 
-def test_comment_user_ai_flow_api_returns_process_nodes(tmp_path: Path, monkeypatch) -> None:
+def test_comment_user_ai_flow_api_returns_process_nodes(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_build_comment_user_ai_flow():
@@ -1004,7 +1004,7 @@ def test_comment_user_ai_flow_api_returns_process_nodes(tmp_path: Path, monkeypa
     assert payload["summary"]["comment_user_count"] == 77
 
 
-def test_upload_run_and_preview_tables(tmp_path: Path, monkeypatch) -> None:
+def test_upload_run_and_preview_tables(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     monkeypatch.setattr(
         "app.services.etl_runner.load_etl_outputs",
@@ -1046,7 +1046,7 @@ def test_upload_run_and_preview_tables(tmp_path: Path, monkeypatch) -> None:
     assert len(payload["rows"]) == 5
 
 
-def test_upload_accepts_csv_files(tmp_path: Path, monkeypatch) -> None:
+def test_upload_accepts_csv_files(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     monkeypatch.setattr(
         "app.services.etl_runner.load_etl_outputs",
@@ -1081,7 +1081,7 @@ def test_upload_accepts_csv_files(tmp_path: Path, monkeypatch) -> None:
     assert run_response.json()["summary"]["dwd_comment"] == 248
 
 
-def test_voc_event_market_dashboard_api_returns_region_and_topic_sections(tmp_path: Path, monkeypatch) -> None:
+def test_voc_event_market_dashboard_api_returns_region_and_topic_sections(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
 
     def fake_dashboard(event_id):
@@ -1114,7 +1114,7 @@ def test_voc_event_market_dashboard_api_returns_region_and_topic_sections(tmp_pa
     assert payload["topic_spread_story"]["summary"]["top_topic"] == "SmartCabin"
 
 
-def test_unified_agent_api_accepts_competitor_report_without_event_id(tmp_path: Path, monkeypatch) -> None:
+def test_unified_agent_api_accepts_competitor_report_without_event_id(admin_session, tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path)
     captured = {}
 
@@ -1149,7 +1149,7 @@ def test_unified_agent_api_accepts_competitor_report_without_event_id(tmp_path: 
     }
 
 
-def test_competitor_report_closes_ai_save_asset_service_and_http_route_loop(tmp_path: Path, monkeypatch) -> None:
+def test_competitor_report_closes_ai_save_asset_service_and_http_route_loop(admin_session, tmp_path: Path, monkeypatch) -> None:
     import app.agents.competitor_report.graph as competitor_graph
     import app.agents.competitor_report.storage as competitor_storage
 

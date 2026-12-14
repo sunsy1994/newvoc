@@ -218,7 +218,7 @@ def test_data_question_agent_rejects_unknown_llm_action(monkeypatch) -> None:
         raise AssertionError("unknown action must be rejected")
 
 
-def test_data_question_agent_api_forwards_chat_history(tmp_path, monkeypatch) -> None:
+def test_data_question_agent_api_forwards_chat_history(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app

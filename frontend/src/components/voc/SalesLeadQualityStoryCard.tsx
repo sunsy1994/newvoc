@@ -4,6 +4,7 @@ import { CarFront, FileCheck2, HelpCircle, MessageSquareText, MoreHorizontal, Se
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { useAccount } from "@/components/layout/Account";
 import { apiBaseUrl } from "@/config/navigation";
 import type {
   SalesLeadProfileDistributionItem,
@@ -709,6 +710,7 @@ function UserListDrawer({
   const [purchaseSignalFilter, setPurchaseSignalFilter] = useState<PurchaseSignalFilter>("全部");
   const [profileStatusFilter, setProfileStatusFilter] = useState<ProfileStatusFilter>("全部");
   const [sortBy, setSortBy] = useState<UserSortOption>("按购买信号");
+  const admin = useAccount()?.role === "admin";
   const [profilingUserId, setProfilingUserId] = useState<string | null>(null);
   const [profileRunMessage, setProfileRunMessage] = useState("");
   const [profileRunError, setProfileRunError] = useState("");
@@ -845,14 +847,14 @@ function UserListDrawer({
                       <div className="pointer-events-auto absolute right-0 top-7 z-10 hidden w-28 rounded-xl border border-[var(--theme-border)] bg-white p-1 text-xs text-[var(--theme-body)] shadow-[0_12px_32px_rgba(26,32,44,0.12)] group-hover:block group-focus-within:block">
                         <button type="button" onClick={() => onOpenInsight(user)} className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-[var(--theme-soft-panel)]">查看详情</button>
                         <button type="button" className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-[var(--theme-soft-panel)]">查看评论</button>
-                        <button
+                        {admin && <button
                           type="button"
                           onClick={() => onProfileUser(user)}
                           disabled={profilingUserId === user.comment_user_id}
                           className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-[var(--theme-soft-panel)] disabled:cursor-wait disabled:text-[var(--theme-muted)]"
                         >
                           {profilingUserId === user.comment_user_id ? "正在画像" : "去画像"}
-                        </button>
+                        </button>}
                         <button type="button" className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-[var(--theme-soft-panel)]">标记跟进</button>
                       </div>
                     </div>

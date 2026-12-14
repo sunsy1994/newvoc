@@ -14,6 +14,7 @@ from app.services.event_voc_insights import (
     get_voc_event_sales_dashboard,
     list_voc_events,
 )
+from app.services.emoji_dictionary import list_emoji_mappings
 from app.services.home_dashboard import get_auto_voc_home
 
 router = APIRouter()
@@ -129,3 +130,8 @@ def get_voc_event(event_id: str) -> dict:
     if not payload.get("overview"):
         raise HTTPException(status_code=404, detail="Event not found")
     return payload
+
+
+@router.get("/api/display/system/emojis")
+def display_emojis():
+    return list_emoji_mappings(enabled_only=True)

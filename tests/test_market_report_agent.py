@@ -994,7 +994,7 @@ def test_normalize_cached_v2_report_restores_saved_narrative_and_charts() -> Non
     assert result["summary"] == summary
 
 
-def test_market_report_agent_api_runs_summary(tmp_path, monkeypatch) -> None:
+def test_market_report_agent_api_runs_summary(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -1033,7 +1033,7 @@ def test_market_report_agent_api_runs_summary(tmp_path, monkeypatch) -> None:
     assert captured["event_id"] == "event_001"
 
 
-def test_market_report_agent_api_returns_latest_cached_summary(tmp_path, monkeypatch) -> None:
+def test_market_report_agent_api_returns_latest_cached_summary(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -1065,7 +1065,7 @@ def test_market_report_agent_api_returns_latest_cached_summary(tmp_path, monkeyp
     assert captured["event_id"] == "event_001"
 
 
-def test_market_report_agent_api_returns_404_without_cached_summary(tmp_path, monkeypatch) -> None:
+def test_market_report_agent_api_returns_404_without_cached_summary(admin_session, tmp_path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
     from app.main import create_app

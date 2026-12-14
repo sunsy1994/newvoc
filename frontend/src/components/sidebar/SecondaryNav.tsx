@@ -27,7 +27,7 @@ export function SecondaryNav() {
           label={item.label}
           href={item.href}
           icon={item.icon ?? FolderClosed}
-          active={isActive(pathname, item.href)}
+          active={pathname === item.href}
           variant="secondary"
         />
       ))}

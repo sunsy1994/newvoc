@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 
 import { AppShell } from "@/components/layout/AppShell";
 
+import { AccountGate } from "@/components/layout/Account";
+import { serverApiBaseUrl } from "@/config/navigation";
+import { sessionHeaders } from "@/lib/session";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,11 +13,16 @@ export const metadata: Metadata = {
   description: "VOC event intelligence dashboard",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const headers = sessionHeaders();
+  const account = headers.cookie
+    ? await fetch(`${serverApiBaseUrl}/auth/me`, { headers, cache: "no-store" })
+        .then(response => response.ok ? response.json() : null).catch(() => null)
+    : null;
   return (
     <html lang="zh-CN">
       <body>
-        <AppShell>{children}</AppShell>
+        <AccountGate account={account}><AppShell>{children}</AppShell></AccountGate>
       </body>
     </html>
   );

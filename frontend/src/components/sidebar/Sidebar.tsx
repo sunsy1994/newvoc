@@ -1,4 +1,3 @@
-import { AccountMenu } from "@/components/layout/Account";
 import { PrimaryNav } from "@/components/sidebar/PrimaryNav";
 import { SecondaryNav } from "@/components/sidebar/SecondaryNav";
 
@@ -17,7 +16,6 @@ export function Sidebar() {
             </div>
           </div>
           <PrimaryNav />
-          <AccountMenu />
         </section>
         <section className="bg-[var(--sys-panel-bg)] p-3.5 max-lg:hidden">
           <SecondaryNav />

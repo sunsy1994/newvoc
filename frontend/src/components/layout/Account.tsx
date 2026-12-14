@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { KeyRound, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
 
 export type Account = {
   id: number;
@@ -106,19 +106,49 @@ export function AccountGate({ account, children }: { account: Account | null; ch
 
 export function AccountMenu() {
   const account = useAccount();
+  const menu = useRef<HTMLDetailsElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    function closeOutside(event: PointerEvent) {
+      if (menu.current?.open && !menu.current.contains(event.target as Node)) menu.current.open = false;
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
+
   if (!account) return null;
-  return <div className="mt-8 space-y-3 border-t border-[var(--sys-border)] pt-4 text-xs text-[var(--sys-body)]">
-    <div className="flex items-center gap-1.5"><UserRound size={15} /><span className="truncate">{account.display_name}</span></div>
-    <button className="flex items-center gap-1.5" onClick={() => setEditing(true)}><KeyRound size={14} />修改密码</button>
-    <button className="flex items-center gap-1.5" onClick={() => api("/auth/logout", "POST").then(resetSession).catch(e => setError(e.message))}><LogOut size={14} />退出登录</button>
-    {error && <p role="alert">{error}</p>}
-    {editing && <div className="fixed inset-0 z-[100] grid place-items-center bg-black/25 p-4">
-      <section role="dialog" aria-label="修改密码" className="w-full max-w-sm rounded-2xl bg-white p-6">
-        <div className="mb-5 flex justify-between"><h2 className="text-base font-semibold">修改密码</h2><button onClick={() => setEditing(false)}>取消</button></div>
-        <PasswordForm change />
-      </section>
-    </div>}
-  </div>;
+  return (
+    <div className="mb-4 flex justify-end text-sm text-[var(--sys-body)]">
+      <details ref={menu} className="group relative" onKeyDown={event => {
+        if (event.key === "Escape") {
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector("summary")?.focus();
+        }
+      }}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-[var(--sys-border)] bg-white py-1 pl-1 pr-3 hover:bg-[var(--sys-panel-bg)] [&::-webkit-details-marker]:hidden">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--theme-primary-soft)] text-[var(--sys-icon-fill)]"><UserRound size={16} /></span>
+          <span className="max-w-[30vw] truncate font-medium sm:max-w-40">{account.display_name}</span>
+          <ChevronDown size={14} className="group-open:rotate-180" />
+        </summary>
+        <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-2xl border border-[var(--sys-border)] bg-white p-1.5 shadow-lg">
+          <button className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-[var(--sys-panel-bg)]" onClick={() => {
+            if (menu.current) menu.current.open = false;
+            setEditing(true);
+            dialog.current?.showModal();
+          }}><KeyRound size={16} />修改密码</button>
+          <button className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-[var(--sys-panel-bg)]" onClick={() => api("/auth/logout", "POST").then(resetSession).catch(e => setError(e.message))}>
+            <LogOut size={16} />退出登录
+          </button>
+          {error && <p role="alert" className="p-2 text-xs text-red-700">{error}</p>}
+        </div>
+      </details>
+      <dialog ref={dialog} aria-label="修改密码" className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 backdrop:bg-black/25" onClose={() => setEditing(false)}>
+        <div className="mb-5 flex justify-between"><h2 className="text-base font-semibold">修改密码</h2><button onClick={() => dialog.current?.close()}>取消</button></div>
+        {editing && <PasswordForm change />}
+      </dialog>
+    </div>
+  );
 }
